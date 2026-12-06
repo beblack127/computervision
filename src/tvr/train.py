@@ -22,6 +22,7 @@ import torch
 from tvr.config import build_parser, finalize
 from tvr.compat import build_tokenizer
 from tvr.data import get_data_loader
+from tvr.pooling_ext import apply_pool_variant, param_groups, wrap_loss
 from tvr.runlog import RunLogger, TimedLoader
 from tvr.trainer_ext import ProjectTrainer
 from tvr.xpool_bridge import REPO_ROOT, ensure_xpool_on_path, xpool_commit
@@ -50,9 +51,9 @@ def build_everything(config, for_training=True):
     tokenizer = build_tokenizer(config.huggingface)
     train_loader = get_data_loader(config, "train") if for_training else None
     valid_loader = get_data_loader(config, "test")
-    model = ModelFactory.get_model(config)
+    model = apply_pool_variant(ModelFactory.get_model(config), config)  # 'xpool' = untouched
     metrics = t2v_metrics if config.metric == "t2v" else v2t_metrics
-    loss = LossFactory.get_loss(config)
+    loss = wrap_loss(LossFactory.get_loss(config), model, config)
     return tokenizer, train_loader, valid_loader, model, metrics, loss
 
 
@@ -62,12 +63,9 @@ def main():
     run_logger = RunLogger(config.model_path, config, REPO_ROOT, xpool_commit())
     tokenizer, train_loader, valid_loader, model, metrics, loss = build_everything(config)
 
-    params = list(model.named_parameters())
-    clip_params = [p for n, p in params if "clip." in n]
-    noclip_params = [p for n, p in params if "clip." not in n]
-    optimizer = AdamW([{"params": clip_params, "lr": config.clip_lr},
-                       {"params": noclip_params, "lr": config.noclip_lr}],
-                      weight_decay=config.weight_decay)
+    groups = param_groups(model, config)  # baseline: exactly [clip, non-clip] as in the official train.py
+    noclip_params = [p for g in groups[1:] for p in g["params"]]
+    optimizer = AdamW(groups, weight_decay=config.weight_decay)
     num_training_steps = len(train_loader) * config.num_epochs  # full schedule, even when benchmarking
     num_warmup_steps = int(config.warmup_proportion * num_training_steps)
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=num_warmup_steps,

@@ -19,10 +19,10 @@
 | # | 담당 | 할 일 | 상태 |
 |---|---|---|---|
 | F0 | 사용자 | Intermediate 작성·제출(11/29 23:59). 가이드 `docs/INTERMEDIATE_OUTLINE.md` → Claude 점검(문장 X) | ⏳ |
-| F1 | Claude | 사전 분석 스크립트: 질의별 최적 α 상한, 최적 α와 질의 길이 관계, U-Pool/X-Pool 질의별 선택 상한 (dump 사용, 학습 없음) | 11/30 |
-| F2 | Claude/Codex | F1(혼합 풀링)·F2(적응형 temperature)를 `src/tvr/`에 플래그로 구현 + 테스트(플래그 off 비트 동일, g=1·α=1이면 X-Pool과 동일), proxy HEADS 추가, 학습 노트북에 플래그 인자 | 11/30–12/1 |
+| F1 | Claude | 사전 분석 스크립트: 질의별 최적 α 상한, 최적 α와 질의 길이 관계, U-Pool/X-Pool 질의별 선택 상한 (dump 사용, 학습 없음) | ✅ 12/06 `analysis/headroom.py` |
+| F2 | Claude/Codex | F1(혼합 풀링)·F2(적응형 temperature)를 `src/tvr/`에 플래그로 구현 + 테스트(플래그 off 비트 동일, g=1·α=1이면 X-Pool과 동일), proxy HEADS 추가, 학습 노트북에 플래그 인자 | ✅ 12/06 `src/tvr/pooling_ext.py`, 노트북 01(RUN_PREFIX/VARIANT_ARGS)·04 |
 | F3 | Claude | 문헌 재확인: TCMA, EERCF, T-MASS leakage 내용 → IDEAS §2-2 갱신 | 11/30 |
-| F4 | 사용자 | 사전 분석(15분) + 특징 추출 + proxy 실행 | 12/1–3 |
+| F4 | 사용자 | **노트북 04 실행**(A100, 약 1.5h): 사전 분석 + 특징 추출 + proxy 7개 설정 × seed 3 | ⏳ 12/06~ |
 | F5 | 함께 | G2(12/3): 주·예비 방법 확정 | |
 | F6 | 사용자 | 주 방법 seed 24 full run → G3a(12/6) → seed 0·1 → G3(12/10) | 12/3–10 |
 | F7 | 사용자/Claude | ablation 1회, 2단계 비용 재측정, 정성 예시 | 12/10–12 |
@@ -81,3 +81,4 @@
 - 2026-11-28 · Claude · 노트북 03 결과 커밋 `experiments/results/pooling_budget/`(A100-SXM4-80GB, seed 3개, sanity ≤1.6e-7). R@1: mean 41.8±0.6 → U-Pool 43.2±0.2 → X-Pool 46.2±0.8(이득 4.4 중 1.4 투영층, 3.0 질의 조건 attention). α 곡선 R@1 최대 α=1(46.2); α=1.5에서 R@10 82.4. 2단계: P=20에서 E1·O1 모두 46.2(=X-Pool), 작은 P에서 O1이 E1보다 0.2~0.4 높으나 std(≈0.6) 안; MnR은 O1이 일관되게 낮음(P=20 15.5 vs 16.9). 적응형 깊이(E2/O2)는 같은 예산의 고정 P보다 나쁨(예산 5: E2 42.2 vs E1 45.2). 시간(10k): X-Pool 866ms, 2단계 P=20 14.1ms. QB-Norm(β=20, k=1): hubness skew 0.89→0.55지만 R@1 46.2→45.2, 질의 97%가 정규화됨(활성 집합이 갤러리 대부분); β=40(민감도)은 R@1 45.9·R@10 83.2. 융합(λ=1) R@1 45.3(upool)/45.1(mean) → 개선 없음. 다음: 사용자 보고서 작성, Claude 초안 검토. 다음 담당: 사용자.
 - 2026-11-28 · Claude · Intermediate 작성 가이드 `docs/INTERMEDIATE_OUTLINE.md`(목차, 섹션별 개조식 재료·출처, 표·그림 목록, 감점 주의, 체크리스트). 제출한 Proposal을 읽고 정정 항목 정리(GPU 80GB→seed 0·1은 40GB, CLIP4Clip 과일반화, 인용 번호). 학습 곡선 그림 `analysis/plot_curves.py` → `experiments/results/figures/learning_curves.png`(+json). 문장은 쓰지 않음. 다음 담당: 사용자(보고서 작성).
 - 2026-11-28 · Claude · Final 계획 확정(사용자 승인, A100 약 35h). 주 F1 질의별 혼합 풀링, 예비 F2 질의 적응형 temperature. 문헌: TCMA(arXiv 2510.10180)에 적응형 temperature·질의 무관+조건 결합 있음 → F2 기존 적용, F1은 범위 좁혀 주장. T-MASS 공식 코드에 leakage 경고 → 보류. ROADMAP(일정·Phase 5/6·예산·fallback·변경 이력), IDEAS §2-2, INTERMEDIATE_OUTLINE(1.3 T-MASS 주의, 3.7 Final 계획, 참고문헌 [13]) 갱신. 다음: 사용자 Intermediate 제출(11/29), 이후 11/30 사전 분석·F1/F2 구현 시작. 다음 담당: 사용자 → Claude.
+- 2026-12-06 · Claude · Final 구현(계획보다 약 6일 늦게 시작). `src/tvr/pooling_ext.py`: F1 MixedPool(z=(1−b)z_x+b·z_u, b=sigmoid(MLP(t)), 보조 손실 옵션), F2 AdaTempPool(logit×exp(MLP(t)), 시작 시 X-Pool과 동일), `--pool_variant` 등 플래그(config/train/evaluate), 기본값은 베이스라인과 동일(같은 객체·같은 파라미터 그룹). `analysis/headroom.py`(오라클 상한), proxy 헤드 mixed/adatemp + `proxy/summarize_proxy.py`(G2 판정), 노트북 01 변형 실행 지원, 노트북 04(headroom + proxy 그리드). 테스트 6+1개 추가, 전체 28 passed. CPU에서 400×400 풀링 시간·메모리는 베이스라인과 비슷. 다음: 사용자가 노트북 04 실행. 다음 담당: 사용자.

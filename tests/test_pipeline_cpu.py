@@ -223,3 +223,20 @@ def test_bookkeeping_survives_transient_drive_errors(tmp_path):
     rl.log_eval({"R1": 2.0})  # the missed line is written now, in order
     lines = [json.loads(x) for x in open(good)]
     assert [x["R1"] for x in lines] == [1.0, 2.0]
+
+
+def test_mini_run_with_pool_variants(tiny_world, monkeypatch):
+    """F1/F2 train and evaluate through the same wrapper (flags only)."""
+    w = tiny_world
+    for variant, extra in [("mixed", ["--upool_aux_weight", "0.5", "--pool_extra_lr", "1e-4"]), ("adatemp", [])]:
+        name = f"mini_{variant}"
+        _run(w["train"], w["common"] + ["--exp_name", name, "--num_epochs", "1", "--evals_per_epoch", "1",
+                                        "--pool_variant", variant] + extra, monkeypatch)
+        run = w["tmp"] / "runs" / name
+        sd = torch.load(run / "model_best.pth", weights_only=False)["state_dict"]
+        key = "gate_mlp" if variant == "mixed" else "temp_mlp"
+        assert any(key in k for k in sd)
+        dump = w["tmp"] / f"dump_{variant}"
+        _run(w["eval"], w["common"] + ["--exp_name", name + "_eval", "--ckpt", str(run / "model_best.pth"),
+                                       "--dump_dir", str(dump), "--pool_variant", variant], monkeypatch)
+        assert 0 <= json.load(open(dump / "eval_original.json"))["t2v"]["R1"] <= 100

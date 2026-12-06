@@ -72,6 +72,16 @@ def add_project_args(p: argparse.ArgumentParser):
     g.add_argument("--resume_state", type=str, default=None,
                    help="Path to resume_state.pth written at the end of an epoch (Colab disconnects)")
     g.add_argument("--notes", type=str, default="", help="Free text stored in run_meta.json")
+    f = p.add_argument_group("Final-report pooling variants (tvr.pooling_ext); defaults = official baseline")
+    f.add_argument("--pool_variant", choices=["xpool", "mixed", "adatemp"], default="xpool",
+                   help="xpool = official (unchanged). mixed = F1 query-wise mixed pooling. adatemp = F2")
+    f.add_argument("--gate_hidden", type=int, default=128, help="hidden size of gate_mlp / temp_mlp")
+    f.add_argument("--gate_init_bias", type=float, default=0.0,
+                   help="mixed: initial logit of b(t), weight of the query-agnostic path (0 -> 0.5)")
+    f.add_argument("--upool_aux_weight", type=float, default=0.0,
+                   help="mixed: lambda of the auxiliary InfoNCE on the query-agnostic path")
+    f.add_argument("--pool_extra_lr", type=float, default=None,
+                   help="lr of the new gate/temperature parameters (default: --noclip_lr)")
 
 
 def build_parser(description="X-Pool (project wrapper)"):

@@ -134,7 +134,11 @@ def train_baseline():
             "**If Colab disconnects, just re-run all cells.** Finished seeds/steps are skipped and training resumes "
             "from the last finished epoch (`resume_state.pth` on Drive). If training crashes inside a session it is "
             "resumed automatically (up to 3 attempts)."),
-        nbf.v4.new_code_cell(SETUP + "\nSEEDS = [0, 1]   # <- run in this order; finished seeds are skipped\n"),
+        nbf.v4.new_code_cell(SETUP + "\nSEEDS = [0, 1]   # <- run in this order; finished seeds are skipped\n"
+                             "# Final methods (12/06~): baseline = RUN_PREFIX 'xpool_9k' + VARIANT_ARGS ''\n"
+                             "# e.g. RUN_PREFIX = 'f1_mixed'; VARIANT_ARGS = '--pool_variant mixed --upool_aux_weight 0.5'\n"
+                             "RUN_PREFIX = 'xpool_9k'\n"
+                             "VARIANT_ARGS = ''\n"),
         nbf.v4.new_code_cell(CLONE),
         nbf.v4.new_code_cell(DATA),
         nbf.v4.new_code_cell(CACHE),
@@ -142,7 +146,7 @@ def train_baseline():
             "# ==== 4. For each seed: train -> evaluate -> collect (re-running skips what is already done) ====\n"
             "import glob, shutil\n"
             "for SEED in SEEDS:\n"
-            "    EXP = f'xpool_9k_s{SEED}'\n"
+            "    EXP = f'{RUN_PREFIX}_s{SEED}'\n"
             "    RUN_DIR = f'{DRIVE_ROOT}/runs/{EXP}'; os.makedirs(RUN_DIR, exist_ok=True)\n"
             "    print(f'\\n========== {EXP} ==========', flush=True)\n"
             "    # -- train (official 9k hyper-parameters); model_last.pth exists only after all 5 epochs --\n"
@@ -153,7 +157,7 @@ def train_baseline():
             "        print(f'[{EXP}] train attempt {attempt}, resume: {bool(resume)}', flush=True)\n"
             "        !PYTHONPATH=src python -m tvr.train --exp_name {EXP} --seed {SEED} " + COMMON +
             " --noclip_lr 3e-5 --transformer_dropout 0.3 --output_dir {DRIVE_ROOT}/runs"
-            " --tb_log_dir {DRIVE_ROOT}/tb {resume} 2>&1 | tee -a {RUN_DIR}/train.log"
+            " --tb_log_dir {DRIVE_ROOT}/tb {VARIANT_ARGS} --notes '{VARIANT_ARGS}' {resume} 2>&1 | tee -a {RUN_DIR}/train.log"
             " | grep --line-buffered -E 'Val Epoch|R@1|Best|Saving|resume|runlog|Error|Traceback'\n"
             "    if not os.path.exists(f'{RUN_DIR}/model_last.pth'):\n"
             "        raise RuntimeError(f'{EXP}: training did not finish after 3 attempts, see {RUN_DIR}/train.log')\n"
@@ -162,12 +166,12 @@ def train_baseline():
             "    for ck in ['model_best', 'model_last']:\n"
             "        if not os.path.exists(f'{RUN_DIR}/dump_{ck}/eval_original.json'):\n"
             "            !PYTHONPATH=src python -m tvr.evaluate --exp_name {EXP}_eval_{ck} " + COMMON +
-            " --output_dir {DRIVE_ROOT}/runs --ckpt {RUN_DIR}/{ck}.pth --dump_dir {RUN_DIR}/dump_{ck} 2>&1 | tail -20\n"
+            " --output_dir {DRIVE_ROOT}/runs --ckpt {RUN_DIR}/{ck}.pth --dump_dir {RUN_DIR}/dump_{ck} {VARIANT_ARGS} 2>&1 | tail -20\n"
             "    for order in ['reversed', 'shuffled', 'middle']:\n"
             "        if not os.path.exists(f'{RUN_DIR}/dump_model_best/eval_{order}.json'):\n"
             "            !PYTHONPATH=src python -m tvr.evaluate --exp_name {EXP}_eval_probe " + COMMON +
             " --output_dir {DRIVE_ROOT}/runs --ckpt {RUN_DIR}/model_best.pth --dump_dir {RUN_DIR}/dump_model_best"
-            " --frame_order {order} 2>&1 | tail -20\n"
+            " --frame_order {order} {VARIANT_ARGS} 2>&1 | tail -20\n"
             "    # -- collect small files: Drive results/<run>/ (download this folder) + repo copy --\n"
             "    for dst in [f'{DRIVE_ROOT}/results/{EXP}', f'{REPO}/experiments/results/{EXP}']:\n"
             "        os.makedirs(dst, exist_ok=True)\n"
@@ -269,11 +273,75 @@ def pooling_budget():
     return nb
 
 
+def final_screening():
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            "# 04 · Final screening: headroom + proxy (no full training)\n"
+            "1. **Headroom** (oracle upper bounds, motivation only) for F1 mixed pooling and F2 adaptive temperature, "
+            "on the 3 baseline seeds' dumps.\n"
+            "2. **Proxy**: frozen features of the seed-24 baseline, train only the pooling head (minutes per run), "
+            "configs × 3 seeds, compared with the `xpool` head under identical conditions (G2 rule: +0.5 R@1, every seed).\n\n"
+            "Runtime: **A100**. Run ALL cells in order (cell 1 pulls the latest code). Expected ~1.5 h "
+            "(data + cache ≈ 20 min, features ≈ 10 min, proxy grid ≈ 30–60 min). Re-running skips finished parts."),
+        nbf.v4.new_code_cell(SETUP + "\nBASE_RUNS = [f'{DRIVE_ROOT}/runs/xpool_9k_s{s}' for s in (24, 0, 1)]\n"
+                             "OUT = f'{DRIVE_ROOT}/runs/final_screening'\n"
+                             "FEATS = f'{OUT}/feats_xpool_s24.pt'\n"
+                             "os.makedirs(f'{OUT}/proxy', exist_ok=True)\n"),
+        nbf.v4.new_code_cell(CLONE),
+        nbf.v4.new_code_cell(
+            "# ==== 2. Headroom (oracle upper bounds; uses dumps + model_best of the 3 baseline seeds) ====\n"
+            "if not os.path.exists(f'{OUT}/headroom/summary.json'):\n"
+            "    runs = ' '.join(BASE_RUNS)\n"
+            "    !PYTHONPATH=src python analysis/headroom.py --runs {runs} --out_dir {OUT}/headroom\n"
+            "print(open(f'{OUT}/headroom/headroom_report.md').read())\n"),
+        nbf.v4.new_code_cell(DATA),
+        nbf.v4.new_code_cell(CACHE),
+        nbf.v4.new_code_cell(
+            "# ==== 5. Frozen features of the seed-24 baseline (train captions + all frames) ====\n"
+            "if not os.path.exists(FEATS):\n"
+            "    !PYTHONPATH=src python proxy/extract_features.py --ckpt {BASE_RUNS[0]}/model_best.pth "
+            "--cache_dir {CACHE_DIR} --data_dir third_party/xpool/data/MSRVTT --out {FEATS}\n"
+            "print('features:', os.path.getsize(FEATS) / 1e9, 'GB')\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 6. Proxy grid: config x seed (finished runs are skipped) ====\n"
+            "CONFIGS = {\n"
+            "    'xpool':              '--head xpool',\n"
+            "    'mixed':              '--head mixed',\n"
+            "    'mixed_aux05':        '--head mixed --upool_aux_weight 0.5',\n"
+            "    'mixed_aux05_lr3e-4': '--head mixed --upool_aux_weight 0.5 --extra_lr 3e-4',\n"
+            "    'adatemp':            '--head adatemp',\n"
+            "    'adatemp_lr3e-4':     '--head adatemp --extra_lr 3e-4',\n"
+            "    'mean':               '--head mean',\n"
+            "}\n"
+            "for seed in (0, 1, 2):\n"
+            "    for name, args in CONFIGS.items():\n"
+            "        out = f'{OUT}/proxy/{name}__s{seed}.json'\n"
+            "        if os.path.exists(out):\n"
+            "            continue\n"
+            "        print(f'--- {name} seed {seed}', flush=True)\n"
+            "        !PYTHONPATH=src python proxy/proxy_train.py --feats {FEATS} {args} --seed {seed} --out {out} 2>&1 | tail -3\n"
+            "!PYTHONPATH=src python proxy/summarize_proxy.py --dir {OUT}/proxy --ref xpool --out {OUT}/proxy_summary\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 7. Copy small results to Drive results/final_screening/ (no features) ====\n"
+            "import shutil\n"
+            "dst = f'{DRIVE_ROOT}/results/final_screening'\n"
+            "os.makedirs(dst, exist_ok=True)\n"
+            "shutil.copytree(f'{OUT}/headroom', f'{dst}/headroom', dirs_exist_ok=True)\n"
+            "shutil.copytree(f'{OUT}/proxy', f'{dst}/proxy', dirs_exist_ok=True)\n"
+            "for f in ['proxy_summary.json', 'proxy_summary.md']:\n"
+            "    shutil.copy(f'{OUT}/{f}', dst)\n"
+            "!ls -la {dst}\n"),
+    ]
+    return nb
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
     allnb = [("00_go_no_go.ipynb", go_no_go), ("01_train_baseline.ipynb", train_baseline),
-             ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget)]
+             ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget),
+             ("04_final_screening.ipynb", final_screening)]
     only = sys.argv[1:]  # optional: names of notebooks to (re)generate, e.g. 03_pooling_budget.ipynb
     for name, fn in allnb:
         if only and name not in only:
