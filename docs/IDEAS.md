@@ -55,6 +55,12 @@ Intermediate 결과(`experiments/results/pooling_budget/`) 요약: 학습 없는
 | F3 | 학습 중 hubness 억제 / 거짓 음성 완화 | 라벨 모호성 15.8% | 손실 | 기존 계열 | 보류(X-Pool hubness 이미 약함, QB-Norm 실패) |
 | F4 | T-MASS | 짧은 질의 33.7 | 텍스트 | 기존 | 보류: 공식 저장소가 "data leakage 확인, 사용 금지"로 보관 표시(11/28 확인, 내용 미확인) |
 
+**구현 (12/06, `src/tvr/pooling_ext.py`)**
+- F1 `--pool_variant mixed`: z(v|t) = (1−b(t))·z_x(v|t) + b(t)·z_u(v), b(t) = sigmoid(MLP(t)) = 질의 무관 경로의 비중. 기본 초기값 b=0.5(`--gate_init_bias 0`). 풀링 모듈은 베이스라인처럼 항등 초기화로 새로 학습되므로 "베이스라인과 같은 시작점"은 X-Pool 부분 가중치가 동일한 것으로 보장(테스트). 보조 손실 `--upool_aux_weight λ`(InfoNCE(t, z_u)), 새 파라미터 lr `--pool_extra_lr`
+- F2 `--pool_variant adatemp`: logit × a(t), a(t)=exp(MLP(t)), 마지막 층 0 초기화 → 시작 시 X-Pool과 정확히 같음(테스트)
+- 플래그 기본값 `xpool` = 모델·옵티마이저 그룹이 베이스라인과 동일(테스트: 같은 객체, 같은 파라미터 그룹 순서)
+- 사전 분석 `analysis/headroom.py`(오라클 상한: 질의별 b, 질의별 α), proxy 헤드 `mixed`/`adatemp`, 요약 `proxy/summarize_proxy.py`, 노트북 04
+
 공통 규칙: `src/tvr/`에 플래그로 추가, 플래그 off = 베이스라인과 비트 단위 동일(테스트), proxy로 먼저 선별(§3), full run은 seed 24 → 통과 시 seed 0·1.
 
 ## 3. 선별 절차

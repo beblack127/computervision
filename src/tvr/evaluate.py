@@ -75,7 +75,8 @@ def main():
 
     tokenizer = build_tokenizer(config.huggingface)
     loader = get_data_loader(config, "test", frame_order=config.frame_order)
-    model = ModelFactory.get_model(config)
+    from tvr.pooling_ext import apply_pool_variant
+    model = apply_pool_variant(ModelFactory.get_model(config), config)
     load_info = load_xpool_state_dict(model, safe_torch_load(config.ckpt))
     model.to(device)
 

@@ -67,7 +67,38 @@ class XPoolTPEHead(XPoolHead):
         return self.pool(text, frames + self.tpe)
 
 
-HEADS = {"mean": MeanHead, "xpool": XPoolHead, "xpool_tpe": XPoolTPEHead}
+class MixedHead(nn.Module):
+    """F1 query-wise mixed pooling (src/tvr/pooling_ext.MixedPool)."""
+    text_conditioned = True
+
+    def __init__(self, dropout=0.3, gate_init_bias=0.0, gate_hidden=128):
+        super().__init__()
+        from tvr.pooling_ext import MixedPool
+        cfg = xp_cfg(dropout)
+        cfg.gate_init_bias, cfg.gate_hidden = gate_init_bias, gate_hidden
+        self.pool = MixedPool(cfg)
+
+    def forward(self, text, frames):
+        return self.pool(text, frames)
+
+
+class AdaTempHead(nn.Module):
+    """F2 query-adaptive attention temperature (src/tvr/pooling_ext.AdaTempPool)."""
+    text_conditioned = True
+
+    def __init__(self, dropout=0.3, gate_hidden=128, **_):
+        super().__init__()
+        from tvr.pooling_ext import AdaTempPool
+        cfg = xp_cfg(dropout)
+        cfg.gate_hidden = gate_hidden
+        self.pool = AdaTempPool(cfg)
+
+    def forward(self, text, frames):
+        return self.pool(text, frames)
+
+
+HEADS = {"mean": MeanHead, "xpool": XPoolHead, "xpool_tpe": XPoolTPEHead, "mixed": MixedHead,
+         "adatemp": AdaTempHead}
 
 
 def sims_for(head, text, frames, chunk=256):
@@ -108,6 +139,9 @@ def main():
     p.add_argument("--train_logit_scale", action="store_true")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default=None)
+    p.add_argument("--gate_init_bias", type=float, default=0.0, help="mixed only")
+    p.add_argument("--upool_aux_weight", type=float, default=0.0, help="mixed only")
+    p.add_argument("--extra_lr", type=float, default=None, help="lr of gate_mlp/temp_mlp (default --lr)")
     a = p.parse_args()
     torch.manual_seed(a.seed); np.random.seed(a.seed); random.seed(a.seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -119,11 +153,17 @@ def main():
     cap_vid = feats["cap_vid_idx"][keep]
     vid_feats = feats["vid_feats"].float()
 
-    head = HEADS[a.head]().to(dev)
+    head = (HEADS[a.head](gate_init_bias=a.gate_init_bias) if a.head == "mixed" else HEADS[a.head]()).to(dev)
     logit_scale = nn.Parameter(torch.tensor(math.log(feats.get("logit_scale", 100.0))), requires_grad=a.train_logit_scale)
     params = [p_ for p_ in head.parameters()] + ([logit_scale] if a.train_logit_scale else [])
-    opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=a.wd) if params else None
+    extra = [p_ for n_, p_ in head.named_parameters() if "gate_mlp" in n_ or "temp_mlp" in n_]
+    base = [p_ for p_ in params if all(p_ is not e for e in extra)]
+    groups = [{"params": base, "lr": a.lr}] + ([{"params": extra, "lr": a.extra_lr or a.lr}] if extra else [])
+    opt = torch.optim.AdamW(groups, lr=a.lr, weight_decay=a.wd) if params else None
     loss_fn = CLIPLoss()
+    if a.head == "mixed" and a.upool_aux_weight > 0:
+        from tvr.pooling_ext import AuxUPoolLoss
+        loss_fn = AuxUPoolLoss(CLIPLoss(), head.pool, a.upool_aux_weight)
     n = len(cap_vid)
     steps = a.epochs * (n // a.bs)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, s / max(1, 0.1 * steps)) *
@@ -154,6 +194,7 @@ def main():
               flush=True)
     res = evaluate(head, feats, dev)
     out = {"head": a.head, "seed": a.seed, "feats": a.feats, "epochs": a.epochs, "bs": a.bs, "lr": a.lr,
+           "gate_init_bias": a.gate_init_bias, "upool_aux_weight": a.upool_aux_weight, "extra_lr": a.extra_lr,
            "seconds": round(time.time() - t0, 1), "final": res, "history": hist,
            "note": "PROXY (frozen features). Use only to rank ideas against the 'xpool' proxy baseline."}
     print(json.dumps({"head": a.head, "t2v": res["t2v"]}, indent=2, default=float))
