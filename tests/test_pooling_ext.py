@@ -146,10 +146,13 @@ def test_headroom_mixing_formula_and_script(tmp_path):
     import subprocess
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "src"))
     out_dir = tmp_path / "hr"
-    subprocess.check_call([sys.executable, os.path.join(ROOT, "analysis", "headroom.py"), "--runs", str(run),
+    run2 = tpb.make_run(tmp_path, "run_b", seed=1)[0]
+    subprocess.check_call([sys.executable, os.path.join(ROOT, "analysis", "headroom.py"), "--runs", str(run), str(run2),
                            "--out_dir", str(out_dir), "--alpha_grid", "0", "1", "2"], env=env)
     import json
     S = json.load(open(out_dir / "summary.json"))
+    c = S["control_oracle_across_seeds_xpool"]["R1"]
+    assert c >= max(S["mix_fixed_b"][0]["R1"]["values"]) - 1e-9   # best-of-seeds >= each seed
     assert S["mix_oracle_b"]["R1"]["mean"] >= max(r["R1"]["mean"] for r in S["mix_fixed_b"])
     assert (out_dir / "headroom_report.md").exists() and (out_dir / "headroom.png").exists()
 

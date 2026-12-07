@@ -115,6 +115,7 @@ def analyze_run(run_dir, a, device):
     # ---- oracle between the two score rules (what score-level gating could reach)
     rx, ru = ranks_b[0], ranks_b[-1]
     R["oracle_xpool_or_upool"] = metrics(np.minimum(rx, ru))
+    R["_xpool_ranks"] = [int(x) for x in rx]   # for the across-seed control in summarize()
 
     # ---- F2: attention temperature
     ranks_a = []
@@ -148,6 +149,13 @@ def summarize(runs):
                              for i, row in enumerate(runs[0]["temp_fixed_alpha"])]
     for key in ["mix_oracle_b", "temp_oracle_alpha", "oracle_xpool_or_upool"]:
         S[key] = {k: _ms([r[key][k] for r in runs]) for k in m}
+    if len(runs) > 1:
+        # CONTROL for oracle selection bias: pick, per query, the best of the SAME method trained with different
+        # seeds. Any gain here comes from choosing with the ground truth, not from a better method.
+        X = np.stack([np.asarray(r["_xpool_ranks"]) for r in runs])
+        S["control_oracle_across_seeds_xpool"] = metrics(X.min(0))
+        S["control_note"] = (f"best-of-{len(runs)} seeds of plain X-Pool per query; compare oracle gains against this "
+                             "(oracle b uses 11 choices, oracle alpha 9 choices, so even this control is conservative)")
     S["mix_best_b"] = {k: _ms([r["mix_best_b"][k] for r in runs])
                        for k in ["share_queries_where_b_matters", "share_best_b_gt0_among_those",
                                  "corr_best_b_vs_length(where b matters)"]}
@@ -176,7 +184,9 @@ def to_md(S):
           f"- of those, best b > 0 (wants some query-agnostic part): {f(S['mix_best_b']['share_best_b_gt0_among_those'], 3)}",
           f"- corr(best b, query length): {f(S['mix_best_b']['corr_best_b_vs_length(where b matters)'], 3)}",
           "- mean best b by query length: " + ", ".join(f"{k} {f(v, 2)}" for k, v in S["mix_best_b_by_length"].items()),
-          f"- oracle choice between X-Pool and U-Pool scores: R@1 {f(S['oracle_xpool_or_upool']['R1'])}", "",
+          f"- oracle choice between X-Pool and U-Pool scores: R@1 {f(S['oracle_xpool_or_upool']['R1'])}",
+          (f"- CONTROL (selection bias): best of {S['n']} seeds of plain X-Pool per query: "
+           f"R@1 {S['control_oracle_across_seeds_xpool']['R1']:.1f}" if "control_oracle_across_seeds_xpool" in S else ""), "",
           "## F2: attention logits × alpha", "", "| alpha | R@1 | R@5 | R@10 | MnR |", "|---|---|---|---|---|"]
     L += [f"| {r['alpha']} | {f(r['R1'])} | {f(r['R5'])} | {f(r['R10'])} | {f(r['MnR'])} |" for r in S["temp_fixed_alpha"]]
     o = S["temp_oracle_alpha"]
@@ -220,12 +230,13 @@ def main():
     runs = []
     for r in a.runs:
         R = analyze_run(r, a, dev)
-        json.dump(R, open(os.path.join(a.out_dir, f"{R['run']}.json"), "w"), indent=2)
+        json.dump({k: v for k, v in R.items() if not k.startswith("_")},
+                  open(os.path.join(a.out_dir, f"{R['run']}.json"), "w"), indent=2)
         print(f"[{R['run']}] sanity {R['sanity_b0_vs_dump_max_abs_diff']:.1e} | oracle-b R@1 {R['mix_oracle_b']['R1']:.1f} "
               f"| oracle-alpha R@1 {R['temp_oracle_alpha']['R1']:.1f}", flush=True)
         runs.append(R)
     S = summarize(runs)
-    json.dump(S, open(os.path.join(a.out_dir, "summary.json"), "w"), indent=2)
+    json.dump(S, open(os.path.join(a.out_dir, "summary.json"), "w"), indent=2, default=float)
     open(os.path.join(a.out_dir, "headroom_report.md"), "w").write(to_md(S))
     plot(S, a.out_dir)
     print(to_md(S))

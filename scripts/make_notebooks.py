@@ -277,64 +277,63 @@ def final_screening():
     nb = nbf.v4.new_notebook()
     nb.cells = [
         nbf.v4.new_markdown_cell(
-            "# 04 · Final screening: headroom + proxy (no full training)\n"
-            "1. **Headroom** (oracle upper bounds, motivation only) for F1 mixed pooling and F2 adaptive temperature, "
-            "on the 3 baseline seeds' dumps.\n"
-            "2. **Proxy**: frozen features of the seed-24 baseline, train only the pooling head (minutes per run), "
-            "configs × 3 seeds, compared with the `xpool` head under identical conditions (G2 rule: +0.5 R@1, every seed).\n\n"
-            "Runtime: **A100**. Run ALL cells in order (cell 1 pulls the latest code). Expected ~1.5 h "
-            "(data + cache ≈ 20 min, features ≈ 10 min, proxy grid ≈ 30–60 min). Re-running skips finished parts."),
+            "# 04 · Final screening v2: headroom (+control) + proxy on ZERO-SHOT CLIP features\n"
+            "v1 (12/07) proxy was invalid: features came from the fine-tuned seed-24 encoder, whose TRAIN features are "
+            "over-fitted, so every trained head got worse each epoch (x-pool head 12.2 → 9.0 R@1, below untrained mean "
+            "pooling 41.9). v2 uses zero-shot CLIP features (same for train and test) and logs epoch 0.\n\n"
+            "Runtime: **A100**. Run ALL cells in order. Expected ~2 h (data + cache ≈ 20 min, features ≈ 10 min, "
+            "proxy 9 configs × 3 seeds ≈ 90 min). Re-running skips finished parts."),
         nbf.v4.new_code_cell(SETUP + "\nBASE_RUNS = [f'{DRIVE_ROOT}/runs/xpool_9k_s{s}' for s in (24, 0, 1)]\n"
                              "OUT = f'{DRIVE_ROOT}/runs/final_screening'\n"
-                             "FEATS = f'{OUT}/feats_xpool_s24.pt'\n"
-                             "os.makedirs(f'{OUT}/proxy', exist_ok=True)\n"),
+                             "FEATS = f'{OUT}/feats_zeroshot_clip.pt'\n"
+                             "PROXY = f'{OUT}/proxy_v2'\n"
+                             "os.makedirs(PROXY, exist_ok=True)\n"),
         nbf.v4.new_code_cell(CLONE),
         nbf.v4.new_code_cell(
-            "# ==== 2. Headroom (oracle upper bounds; uses dumps + model_best of the 3 baseline seeds) ====\n"
-            "if not os.path.exists(f'{OUT}/headroom/summary.json'):\n"
+            "# ==== 2. Headroom v2 (oracle upper bounds + selection-bias control across seeds) ====\n"
+            "if not os.path.exists(f'{OUT}/headroom_v2/summary.json'):\n"
             "    runs = ' '.join(BASE_RUNS)\n"
-            "    !PYTHONPATH=src python analysis/headroom.py --runs {runs} --out_dir {OUT}/headroom\n"
-            "print(open(f'{OUT}/headroom/headroom_report.md').read())\n"),
-        nbf.v4.new_code_cell(DATA),
-        nbf.v4.new_code_cell(CACHE),
+            "    !PYTHONPATH=src python analysis/headroom.py --runs {runs} --out_dir {OUT}/headroom_v2\n"
+            "print(open(f'{OUT}/headroom_v2/headroom_report.md').read())\n"),
+        nbf.v4.new_code_cell("# ==== 3. Videos (skipped if features already exist) ====\n"
+                             "if not os.path.exists(FEATS):\n" + "\n".join("    " + l for l in DATA.splitlines()) + "\n"),
+        nbf.v4.new_code_cell("# ==== 4. Frame cache (skipped if features already exist) ====\n"
+                             "if not os.path.exists(FEATS):\n" + "\n".join("    " + l for l in CACHE.splitlines()) + "\n"),
         nbf.v4.new_code_cell(
-            "# ==== 5. Frozen features of the seed-24 baseline (train captions + all frames) ====\n"
+            "# ==== 5. Zero-shot CLIP features (no --ckpt): identical treatment of train and test ====\n"
             "if not os.path.exists(FEATS):\n"
-            "    !PYTHONPATH=src python proxy/extract_features.py --ckpt {BASE_RUNS[0]}/model_best.pth "
+            "    !PYTHONPATH=src python proxy/extract_features.py "
             "--cache_dir {CACHE_DIR} --data_dir third_party/xpool/data/MSRVTT --out {FEATS}\n"
             "print('features:', os.path.getsize(FEATS) / 1e9, 'GB')\n"),
         nbf.v4.new_code_cell(
-            "# ==== 6. Proxy grid: config x seed (finished runs are skipped) ====\n"
-            "CONFIGS = {\n"
-            "    'xpool':              '--head xpool',\n"
-            "    'mixed':              '--head mixed',\n"
-            "    'mixed_aux05':        '--head mixed --upool_aux_weight 0.5',\n"
-            "    'mixed_aux05_lr3e-4': '--head mixed --upool_aux_weight 0.5 --extra_lr 3e-4',\n"
-            "    'adatemp':            '--head adatemp',\n"
-            "    'adatemp_lr3e-4':     '--head adatemp --extra_lr 3e-4',\n"
-            "    'mean':               '--head mean',\n"
-            "}\n"
+            "# ==== 6. Proxy grid v2: config x seed (finished runs are skipped) ====\n"
+            "CONFIGS = {'mean': '--head mean'}\n"
+            "for lr in ('3e-5', '1e-4'):\n"
+            "    CONFIGS[f'xpool_lr{lr}'] = f'--head xpool --lr {lr}'\n"
+            "    CONFIGS[f'mixed_lr{lr}'] = f'--head mixed --lr {lr}'\n"
+            "    CONFIGS[f'mixed_aux05_lr{lr}'] = f'--head mixed --upool_aux_weight 0.5 --lr {lr}'\n"
+            "    CONFIGS[f'adatemp_lr{lr}'] = f'--head adatemp --lr {lr}'\n"
             "for seed in (0, 1, 2):\n"
             "    for name, args in CONFIGS.items():\n"
-            "        out = f'{OUT}/proxy/{name}__s{seed}.json'\n"
+            "        out = f'{PROXY}/{name}__s{seed}.json'\n"
             "        if os.path.exists(out):\n"
             "            continue\n"
             "        print(f'--- {name} seed {seed}', flush=True)\n"
-            "        !PYTHONPATH=src python proxy/proxy_train.py --feats {FEATS} {args} --seed {seed} --out {out} 2>&1 | tail -3\n"
-            "!PYTHONPATH=src python proxy/summarize_proxy.py --dir {OUT}/proxy --ref xpool --out {OUT}/proxy_summary\n"),
+            "        !PYTHONPATH=src python proxy/proxy_train.py --feats {FEATS} {args} --seed {seed} --out {out} 2>&1 | grep -E 'epoch|Error|Traceback'\n"
+            "for lr in ('3e-5', '1e-4'):\n"
+            "    !PYTHONPATH=src python proxy/summarize_proxy.py --dir {PROXY} --ref xpool_lr{lr} --out {OUT}/proxy_v2_summary_ref_lr{lr}\n"),
         nbf.v4.new_code_cell(
             "# ==== 7. Copy small results to Drive results/final_screening/ (no features) ====\n"
-            "import shutil\n"
+            "import shutil, glob\n"
             "dst = f'{DRIVE_ROOT}/results/final_screening'\n"
             "os.makedirs(dst, exist_ok=True)\n"
-            "shutil.copytree(f'{OUT}/headroom', f'{dst}/headroom', dirs_exist_ok=True)\n"
-            "shutil.copytree(f'{OUT}/proxy', f'{dst}/proxy', dirs_exist_ok=True)\n"
-            "for f in ['proxy_summary.json', 'proxy_summary.md']:\n"
-            "    shutil.copy(f'{OUT}/{f}', dst)\n"
+            "shutil.copytree(f'{OUT}/headroom_v2', f'{dst}/headroom_v2', dirs_exist_ok=True)\n"
+            "shutil.copytree(PROXY, f'{dst}/proxy_v2', dirs_exist_ok=True)\n"
+            "for f in glob.glob(f'{OUT}/proxy_v2_summary_*'):\n"
+            "    shutil.copy(f, dst)\n"
             "!ls -la {dst}\n"),
     ]
     return nb
-
 
 def main():
     import sys

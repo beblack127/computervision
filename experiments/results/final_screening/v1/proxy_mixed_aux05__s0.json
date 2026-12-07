@@ -1,0 +1,85 @@
+{
+  "head": "mixed",
+  "seed": 0,
+  "feats": "/content/cv_drive/runs/final_screening/feats_xpool_s24.pt",
+  "epochs": 5,
+  "bs": 32,
+  "lr": 3e-05,
+  "gate_init_bias": 0.0,
+  "upool_aux_weight": 0.5,
+  "extra_lr": null,
+  "seconds": 256.0,
+  "final": {
+    "t2v": {
+      "R1": 12.5,
+      "R5": 32.6,
+      "R10": 42.6,
+      "R50": 67.9,
+      "R100": 78.1,
+      "MedR": 17.0,
+      "MeanR": 99.387
+    },
+    "v2t": {
+      "R1": 29.0,
+      "R5": 58.1,
+      "R10": 68.8,
+      "R50": 89.3,
+      "R100": 94.3,
+      "MedR": 4.0,
+      "MeanR": 24.748
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "t2v_R1": 23.3,
+      "t2v_R5": 47.6,
+      "t2v_R10": 59.2,
+      "t2v_R50": 79.9,
+      "t2v_R100": 86.5,
+      "t2v_MedR": 6.0,
+      "t2v_MeanR": 61.541
+    },
+    {
+      "epoch": 2,
+      "t2v_R1": 14.8,
+      "t2v_R5": 35.7,
+      "t2v_R10": 45.4,
+      "t2v_R50": 70.5,
+      "t2v_R100": 80.1,
+      "t2v_MedR": 14.0,
+      "t2v_MeanR": 92.737
+    },
+    {
+      "epoch": 3,
+      "t2v_R1": 12.8,
+      "t2v_R5": 33.5,
+      "t2v_R10": 43.3,
+      "t2v_R50": 68.6,
+      "t2v_R100": 78.8,
+      "t2v_MedR": 17.0,
+      "t2v_MeanR": 97.153
+    },
+    {
+      "epoch": 4,
+      "t2v_R1": 12.3,
+      "t2v_R5": 32.3,
+      "t2v_R10": 42.2,
+      "t2v_R50": 67.8,
+      "t2v_R100": 78.2,
+      "t2v_MedR": 17.0,
+      "t2v_MeanR": 99.362
+    },
+    {
+      "epoch": 5,
+      "t2v_R1": 12.5,
+      "t2v_R5": 32.6,
+      "t2v_R10": 42.6,
+      "t2v_R50": 67.9,
+      "t2v_R100": 78.1,
+      "t2v_MedR": 17.0,
+      "t2v_MeanR": 99.387
+    }
+  ],
+  "note": "PROXY (frozen features). Use only to rank ideas against the 'xpool' proxy baseline."
+}
