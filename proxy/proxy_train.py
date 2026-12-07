@@ -169,7 +169,8 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, s / max(1, 0.1 * steps)) *
                                               0.5 * (1 + math.cos(math.pi * min(1.0, s / steps)))) if opt else None
     t0 = time.time()
-    hist = []
+    res0 = evaluate(head, feats, dev)  # before any training (identity-initialised head)
+    hist = [{"epoch": 0, **{f"t2v_{k}": v for k, v in res0["t2v"].items()}}]
     for ep in range(a.epochs if opt else 0):
         head.train()
         perm = torch.randperm(n)
