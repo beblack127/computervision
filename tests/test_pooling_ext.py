@@ -168,3 +168,12 @@ def test_proxy_summary(tmp_path):
     assert S["mixed_a"]["passes_G2"] and not S["mixed_b"]["passes_G2"]
     assert abs(S["mixed_a"]["dR1_vs_ref"]["mean"] - (1.0 + 0.8 + 0.7) / 3) < 1e-9
     assert "mixed_a" in sp.to_md(S, "xpool")
+
+
+def test_proxy_logit_scale_is_log():
+    sys.path.insert(0, os.path.join(ROOT, "proxy"))
+    import math
+    import proxy_train as pt
+    assert abs(math.exp(pt.log_logit_scale(math.log(100.0))) - 100.0) < 1e-6   # stored HF value (log)
+    assert abs(math.exp(pt.log_logit_scale(100.0)) - 100.0) < 1e-6             # already exponentiated
+    assert abs(math.exp(pt.log_logit_scale(None)) - 100.0) < 1e-6

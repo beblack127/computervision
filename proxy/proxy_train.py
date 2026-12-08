@@ -101,6 +101,17 @@ HEADS = {"mean": MeanHead, "xpool": XPoolHead, "xpool_tpe": XPoolTPEHead, "mixed
          "adatemp": AdaTempHead}
 
 
+def log_logit_scale(v):
+    """CLIPLoss exponentiates its logit_scale argument (official: self.model.clip.logit_scale, a LOG value).
+    extract_features.py stores clip.logit_scale.item(), which is already log-scale (log 100 = 4.605).
+    v1/v2 screening wrongly took log() again -> effective scale 4.6 instead of 100, and every trained head
+    collapsed (x-pool head 31.7 at epoch 0 -> 9.0). Accept both conventions defensively."""
+    if v is None:
+        return math.log(100.0)
+    v = float(v)
+    return v if v < 10 else math.log(v)
+
+
 def sims_for(head, text, frames, chunk=256):
     """text [T,D], frames [V,F,D] -> sims [T,V] (cosine), chunked over videos."""
     t = F.normalize(text, dim=-1)
@@ -154,7 +165,7 @@ def main():
     vid_feats = feats["vid_feats"].float()
 
     head = (HEADS[a.head](gate_init_bias=a.gate_init_bias) if a.head == "mixed" else HEADS[a.head]()).to(dev)
-    logit_scale = nn.Parameter(torch.tensor(math.log(feats.get("logit_scale", 100.0))), requires_grad=a.train_logit_scale)
+    logit_scale = nn.Parameter(torch.tensor(log_logit_scale(feats.get("logit_scale"))), requires_grad=a.train_logit_scale)
     params = [p_ for p_ in head.parameters()] + ([logit_scale] if a.train_logit_scale else [])
     extra = [p_ for n_, p_ in head.named_parameters() if "gate_mlp" in n_ or "temp_mlp" in n_]
     base = [p_ for p_ in params if all(p_ is not e for e in extra)]
