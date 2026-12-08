@@ -277,7 +277,9 @@ def final_screening():
     nb = nbf.v4.new_notebook()
     nb.cells = [
         nbf.v4.new_markdown_cell(
-            "# 04 · Final screening v2: headroom (+control) + proxy on ZERO-SHOT CLIP features\n"
+            "# 04 · Final screening v3: headroom (+control) + proxy on ZERO-SHOT CLIP features\n"
+            "v3 (12/08): fixes the proxy logit scale (v1/v2 used 4.6 instead of 100, so every trained head collapsed). "
+            "Features and headroom from v2 are reused (cells 2–5 skip).\n"
             "v1 (12/07) proxy was invalid: features came from the fine-tuned seed-24 encoder, whose TRAIN features are "
             "over-fitted, so every trained head got worse each epoch (x-pool head 12.2 → 9.0 R@1, below untrained mean "
             "pooling 41.9). v2 uses zero-shot CLIP features (same for train and test) and logs epoch 0.\n\n"
@@ -286,7 +288,7 @@ def final_screening():
         nbf.v4.new_code_cell(SETUP + "\nBASE_RUNS = [f'{DRIVE_ROOT}/runs/xpool_9k_s{s}' for s in (24, 0, 1)]\n"
                              "OUT = f'{DRIVE_ROOT}/runs/final_screening'\n"
                              "FEATS = f'{OUT}/feats_zeroshot_clip.pt'\n"
-                             "PROXY = f'{OUT}/proxy_v2'\n"
+                             "PROXY = f'{OUT}/proxy_v3'   # v1/v2 invalid (logit-scale bug, see proxy_train.log_logit_scale)\n"
                              "os.makedirs(PROXY, exist_ok=True)\n"),
         nbf.v4.new_code_cell(CLONE),
         nbf.v4.new_code_cell(
@@ -321,15 +323,15 @@ def final_screening():
             "        print(f'--- {name} seed {seed}', flush=True)\n"
             "        !PYTHONPATH=src python proxy/proxy_train.py --feats {FEATS} {args} --seed {seed} --out {out} 2>&1 | grep -E 'epoch|Error|Traceback'\n"
             "for lr in ('3e-5', '1e-4'):\n"
-            "    !PYTHONPATH=src python proxy/summarize_proxy.py --dir {PROXY} --ref xpool_lr{lr} --out {OUT}/proxy_v2_summary_ref_lr{lr}\n"),
+            "    !PYTHONPATH=src python proxy/summarize_proxy.py --dir {PROXY} --ref xpool_lr{lr} --out {OUT}/proxy_v3_summary_ref_lr{lr}\n"),
         nbf.v4.new_code_cell(
             "# ==== 7. Copy small results to Drive results/final_screening/ (no features) ====\n"
             "import shutil, glob\n"
             "dst = f'{DRIVE_ROOT}/results/final_screening'\n"
             "os.makedirs(dst, exist_ok=True)\n"
             "shutil.copytree(f'{OUT}/headroom_v2', f'{dst}/headroom_v2', dirs_exist_ok=True)\n"
-            "shutil.copytree(PROXY, f'{dst}/proxy_v2', dirs_exist_ok=True)\n"
-            "for f in glob.glob(f'{OUT}/proxy_v2_summary_*'):\n"
+            "shutil.copytree(PROXY, f'{dst}/proxy_v3', dirs_exist_ok=True)\n"
+            "for f in glob.glob(f'{OUT}/proxy_v3_summary_*'):\n"
             "    shutil.copy(f, dst)\n"
             "!ls -la {dst}\n"),
     ]
