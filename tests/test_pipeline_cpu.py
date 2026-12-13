@@ -240,3 +240,76 @@ def test_mini_run_with_pool_variants(tiny_world, monkeypatch):
         _run(w["eval"], w["common"] + ["--exp_name", name + "_eval", "--ckpt", str(run / "model_best.pth"),
                                        "--dump_dir", str(dump), "--pool_variant", variant], monkeypatch)
         assert 0 <= json.load(open(dump / "eval_original.json"))["t2v"]["R1"] <= 100
+
+
+def test_mini_run_ablations_and_hardneg(tiny_world, monkeypatch):
+    """A1/A2 gate modes and H (hard negatives) train, log their stats and evaluate through flags only."""
+    w = tiny_world
+    runs = {
+        "a1_none": ["--pool_variant", "mixed", "--gate_mode", "none", "--upool_aux_weight", "0.5"],
+        "a2_scalar": ["--pool_variant", "mixed", "--gate_mode", "scalar", "--upool_aux_weight", "0.5"],
+        "h_xpool": ["--hardneg_k", "1", "--hardneg_pool", "2", "--hardneg_start", "0", "--hardneg_min_bank", "1",
+                    "--hardneg_refresh", "1"],
+        "h_mixed": ["--pool_variant", "mixed", "--upool_aux_weight", "0.5", "--hardneg_k", "1",
+                    "--hardneg_pool", "2", "--hardneg_start", "0", "--hardneg_min_bank", "1"],
+    }
+    for name, extra in runs.items():
+        _run(w["train"], w["common"] + ["--exp_name", name, "--num_epochs", "2", "--evals_per_epoch", "1"] + extra,
+             monkeypatch)
+        run = w["tmp"] / "runs" / name
+        hist = [json.loads(line) for line in open(run / "eval_history.jsonl")]
+        evals = [h for h in hist if "R1" in h]
+        if name == "a2_scalar":
+            assert "gate_b_mean" in evals[-1] and evals[-1]["gate_b_std"] == 0.0     # one b for all queries
+        if name.startswith("h_"):
+            assert evals[-1]["hn_steps"] > 0 and evals[-1]["hn_bank"] == 4
+        sd = torch.load(run / "model_best.pth", weights_only=False)["state_dict"]
+        if name == "h_xpool":  # H keeps the official parameter names -> old analysis tools load it
+            ensure = [k for k in sd if k.startswith("pool_frames.")]
+            assert not any(x in k for k in ensure for x in ("gate", "temp"))
+        dump = w["tmp"] / f"dump_{name}"
+        _run(w["eval"], w["common"] + ["--exp_name", name + "_eval", "--ckpt", str(run / "model_best.pth"),
+                                       "--dump_dir", str(dump)] + extra, monkeypatch)
+        assert 0 <= json.load(open(dump / "eval_original.json"))["t2v"]["R1"] <= 100
+
+
+def test_gate_analysis_and_final_compare(tiny_world, monkeypatch, tmp_path):
+    """Final analysis tools run on a trained F1 mini-run and on result folders."""
+    import shutil
+    import subprocess
+    w = tiny_world
+    extra = ["--pool_variant", "mixed", "--upool_aux_weight", "0.5"]
+    _run(w["train"], w["common"] + ["--exp_name", "f1_s24", "--num_epochs", "1", "--evals_per_epoch", "1"] + extra,
+         monkeypatch)
+    run = w["tmp"] / "runs" / "f1_s24"
+    _run(w["eval"], w["common"] + ["--exp_name", "f1_eval", "--ckpt", str(run / "model_best.pth"),
+                                   "--dump_dir", str(run / "dump_model_best")] + extra, monkeypatch)
+    root = os.path.join(os.path.dirname(__file__), "..")
+    env = dict(os.environ, PYTHONPATH=os.path.join(root, "src"))
+    data_dir = [w["common"][i + 1] for i, x in enumerate(w["common"]) if x == "--data_dir"][0]
+    subprocess.check_call([sys.executable, os.path.join(root, "analysis", "gate_analysis.py"), "--run", str(run),
+                           "--out_dir", str(tmp_path / "gate"), "--data_dir", data_dir, "--fixed_P", "1", "2",
+                           "--n_examples", "2"], env=env)
+    R = json.load(open(tmp_path / "gate" / "gate_analysis.json"))
+    assert R["sanity_mix_vs_dump_max_abs_diff"] < 1e-4 and set(R["paths"]) >= {"learned mix", "z_x only (b=0)"}
+
+    # final_compare on fake result folders (baseline 2 seeds, method 2 seeds + 1 missing)
+    res = tmp_path / "results"
+    def fake(name, seed, r1):
+        d = res / name
+        d.mkdir(parents=True)
+        e = {"t2v": {"R1": r1, "R5": 70.0, "R10": 80.0, "MedR": 2.0, "MeanR": 14.0},
+             "v2t": {"R1": r1 - 1, "R5": 70.0, "R10": 80.0, "MedR": 2.0, "MeanR": 14.0}}
+        json.dump(e, open(d / "eval_original.json", "w"))
+        json.dump(e, open(d / "eval_last_original.json", "w"))
+        json.dump({"config": {"seed": seed}, "env": {"gpu_name": "A100"}, "total_wall_hours": 6.0}, open(d / "run_meta.json", "w"))
+    for s, r1 in [(24, 46.0), (0, 46.4)]:
+        fake(f"xpool_9k_s{s}", s, r1)
+        fake(f"m_s{s}", s, r1 + 1.0)
+    out = tmp_path / "cmp"
+    subprocess.check_call([sys.executable, os.path.join(root, "analysis", "final_compare.py"), "--root", str(res),
+                           "--baseline", "xpool_9k_s24", "xpool_9k_s0", "--method", "M=m_s24,m_s0,m_s1",
+                           "--out", str(out)], env=env)
+    C = json.load(open(str(out) + ".json"))
+    p = C["methods"]["M"]["paired"]["best_t2v"]["R1"]
+    assert abs(p["mean"] - 1.0) < 1e-9 and p["n"] == 2

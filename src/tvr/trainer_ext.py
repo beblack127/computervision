@@ -32,6 +32,8 @@ class ProjectTrainer(Trainer):
         if self.run_logger is not None:
             rec = {"epoch": epoch, "step": step, "global_step": self.global_step}
             rec.update({k: v for k, v in res.items()})
+            for src in (self.loss, self.model.pool_frames):  # F1 gate b(t) on the test queries, H mining stats
+                rec.update(getattr(src, "stats", {}) or {})
             self.run_logger.log_eval(rec)
         return res
 

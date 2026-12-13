@@ -22,7 +22,7 @@ import torch
 from tvr.config import build_parser, finalize
 from tvr.compat import build_tokenizer
 from tvr.data import get_data_loader
-from tvr.pooling_ext import apply_pool_variant, param_groups, wrap_loss
+from tvr.pooling_ext import IdTap, UPoolHardNegatives, apply_pool_variant, param_groups, wrap_loss
 from tvr.runlog import RunLogger, TimedLoader
 from tvr.trainer_ext import ProjectTrainer
 from tvr.xpool_bridge import REPO_ROOT, ensure_xpool_on_path, xpool_commit
@@ -71,7 +71,12 @@ def main():
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=num_warmup_steps,
                                                 num_training_steps=num_training_steps)
 
-    timed = TimedLoader(train_loader, config.max_steps)
+    feed = train_loader
+    hn = loss if isinstance(loss, UPoolHardNegatives) else None
+    if hn is not None:  # H only: tell the loss which videos are in each batch; start mining after warm-up
+        hn.start = num_warmup_steps if config.hardneg_start < 0 else config.hardneg_start
+        feed = IdTap(train_loader, hn)
+    timed = TimedLoader(feed, config.max_steps)
     writer = None
     if not config.no_tensorboard:
         from torch.utils.tensorboard.writer import SummaryWriter
@@ -90,6 +95,8 @@ def main():
 
     if config.resume_state:
         trainer.load_resume_state(config.resume_state)
+        if hn is not None:
+            hn.step = trainer.global_step  # keep the mining schedule; the bank refills within ~300 steps
 
     t0 = time.time()
     if config.max_steps > 0:  # benchmark: one truncated epoch, nothing saved but timings

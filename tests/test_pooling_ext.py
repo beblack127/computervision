@@ -177,3 +177,94 @@ def test_proxy_logit_scale_is_log():
     assert abs(math.exp(pt.log_logit_scale(math.log(100.0))) - 100.0) < 1e-6   # stored HF value (log)
     assert abs(math.exp(pt.log_logit_scale(100.0)) - 100.0) < 1e-6             # already exponentiated
     assert abs(math.exp(pt.log_logit_scale(None)) - 100.0) < 1e-6
+
+
+def test_pair_pool_matches_all_pairs_pooling():
+    """pair_pool(text_i, its K videos) == the [V, T] pooling restricted to those pairs, for every variant."""
+    from tvr.pooling_ext import AdaTempPool, MixedPool, _Shared
+    off = perturbed_official()
+    g = torch.Generator().manual_seed(3)
+    text, frames = torch.randn(3, 512, generator=g), torch.randn(3, 4, 12, 512, generator=g)
+    for cls, kw in [(_Shared, {}), (MixedPool, {}), (MixedPool, {"gate_mode": "scalar"}),
+                    (MixedPool, {"gate_mode": "none"}), (AdaTempPool, {})]:
+        m = cls(cfg(**kw)).eval()
+        m.load_state_dict(off.state_dict(), strict=False)
+        with torch.no_grad():
+            for p in m.parameters():       # make gate / temperature non-trivial
+                p.add_(0.01 * torch.randn(p.shape, generator=g))
+        pair = m.pair_pool(text, frames)
+        for b in range(3):
+            full = m(text[b:b + 1], frames[b])[:, 0]                                  # [K, D]
+            assert torch.allclose(pair[b], full, atol=1e-4), (cls.__name__, kw)
+    s = _Shared(cfg()).eval()
+    s.load_state_dict(off.state_dict())
+    t, v = data()
+    assert torch.allclose(s(t, v), off(t, v), atol=1e-6)                           # plain forward = official
+
+
+def test_gate_modes_and_flags():
+    from tvr.pooling_ext import MixedPool, apply_pool_variant, param_groups
+    text, video = data()
+    m = MixedPool(cfg(gate_mode="scalar")).eval()
+    assert torch.allclose(m.mix_weight(text), torch.full((5,), 0.5))
+    with torch.no_grad():
+        m(text, video)
+    assert m.stats["gate_b_std"] == 0.0 and abs(m.stats["gate_b_mean"] - 0.5) < 1e-6
+    n = MixedPool(cfg(gate_mode="none")).eval()
+    assert not any(k.startswith("gate") for k in n.state_dict())
+    assert torch.allclose(n(text, video), n.attend(text, video))
+    m2 = FakeModel()
+    apply_pool_variant(m2, cfg(pool_variant="mixed", gate_mode="scalar"))
+    g = param_groups(m2, cfg(clip_lr=1e-6, noclip_lr=3e-5))
+    assert len(g) == 3 and len(g[2]["params"]) == 1 and g[2]["params"][0] is m2.pool_frames.gate_scalar
+    m3 = FakeModel()                                     # xpool + hard negatives: same weights, helper class
+    before = {k: v.clone() for k, v in m3.pool_frames.state_dict().items()}
+    apply_pool_variant(m3, cfg(pool_variant="xpool", hardneg_k=4))
+    assert type(m3.pool_frames).__name__ == "_Shared"
+    assert all(torch.equal(m3.pool_frames.state_dict()[k], v) for k, v in before.items())
+
+
+def test_hardneg_mining_and_loss():
+    from tvr.pooling_ext import UPoolHardNegatives, _Shared
+    from modules.loss import CLIPLoss
+    from modules.metrics import sim_matrix_training
+    torch.manual_seed(0)
+    pool = _Shared(cfg())
+    hn = UPoolHardNegatives(CLIPLoss(), pool, k=3, pool_size=5, weight=1.0, start=0, refresh=1,
+                            capacity=50, min_bank=8)
+    ls = torch.tensor(np.log(100.0))
+    all_ids = [f"v{i}" for i in range(20)]
+    g = torch.Generator().manual_seed(0)
+    bank_frames = {i: torch.randn(12, 512, generator=g) for i in all_ids}
+    pool.train()
+    # fill the bank with two batches (not enough yet -> loss == base)
+    for step, ids in enumerate([all_ids[:4], all_ids[4:10]]):
+        text = torch.randn(len(ids), 512, generator=g)
+        video = torch.stack([bank_frames[i] for i in ids])
+        hn.current_ids = ids
+        sims = sim_matrix_training(text, pool(text, video), "transformer")
+        out = hn(sims, ls)
+        if step == 0:
+            assert torch.allclose(out, CLIPLoss()(sims, ls))  # 4 < min_bank (2nd batch: 10 >= 8, mines)
+    assert int(hn.valid.sum()) == 10
+    ids = ["v0", "v1", "v2", "v0"]                      # duplicate video in the batch is allowed
+    text = torch.randn(4, 512, generator=g, requires_grad=True)
+    video = torch.stack([bank_frames[i] for i in ids])
+    hn.current_ids = ids
+    sims = sim_matrix_training(text, pool(text, video), "transformer")
+    hn.refresh_upool()
+    neg = hn.mine(text, ids)
+    assert neg.shape == (4, 3)
+    banned = {hn.id2idx[i] for i in ids}
+    assert not banned & set(neg.flatten().tolist())      # never the own / in-batch videos
+    pool._hn_cache = (text, video)
+    out = hn(sims, ls)
+    assert out > CLIPLoss()(sims, ls)
+    out.backward()
+    assert text.grad is not None and pool.cross_attn.q_proj.weight.grad is not None
+    st = hn.stats
+    assert st["hn_steps"] == 2 and st["hn_bank"] == 10 and hn.stats["hn_loss"] == 0.0   # window reset
+    pool.eval()                                          # evaluation: no caching, no extra term
+    with torch.no_grad():
+        sims = sim_matrix_training(text, pool(text, video), "transformer")
+        assert torch.allclose(hn(sims, ls), CLIPLoss()(sims, ls))
