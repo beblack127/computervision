@@ -82,6 +82,17 @@ def add_project_args(p: argparse.ArgumentParser):
                    help="mixed: lambda of the auxiliary InfoNCE on the query-agnostic path")
     f.add_argument("--pool_extra_lr", type=float, default=None,
                    help="lr of the new gate/temperature parameters (default: --noclip_lr)")
+    f.add_argument("--gate_mode", choices=["query", "scalar", "none"], default="query",
+                   help="mixed: query = b(t) per query (F1); scalar = one learned b (ablation A2); "
+                        "none = no mixing, use with --upool_aux_weight for 'aux loss only' (ablation A1)")
+    h = p.add_argument_group("H: U-Pool-mined hard negatives (tvr.pooling_ext.UPoolHardNegatives); off by default")
+    h.add_argument("--hardneg_k", type=int, default=0, help="hard negatives per caption (0 = off = baseline)")
+    h.add_argument("--hardneg_pool", type=int, default=50, help="sample them from the U-Pool top-N of the bank")
+    h.add_argument("--hardneg_weight", type=float, default=1.0, help="weight of the extra t2v loss term")
+    h.add_argument("--hardneg_start", type=int, default=-1, help="first step with mining (-1 = end of warm-up)")
+    h.add_argument("--hardneg_refresh", type=int, default=100, help="recompute bank U-Pool vectors every N steps")
+    h.add_argument("--hardneg_bank", type=int, default=10000, help="bank capacity (videos)")
+    h.add_argument("--hardneg_min_bank", type=int, default=2000, help="start mining once this many videos are stored")
 
 
 def build_parser(description="X-Pool (project wrapper)"):

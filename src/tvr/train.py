@@ -22,7 +22,7 @@ import torch
 from tvr.config import build_parser, finalize
 from tvr.compat import build_tokenizer
 from tvr.data import get_data_loader
-from tvr.pooling_ext import apply_pool_variant, param_groups, wrap_loss
+from tvr.pooling_ext import IdTap, UPoolHardNegatives, apply_pool_variant, param_groups, wrap_loss
 from tvr.runlog import RunLogger, TimedLoader
 from tvr.trainer_ext import ProjectTrainer
 from tvr.xpool_bridge import REPO_ROOT, ensure_xpool_on_path, xpool_commit
@@ -57,9 +57,30 @@ def build_everything(config, for_training=True):
     return tokenizer, train_loader, valid_loader, model, metrics, loss
 
 
+# Method flags that must not change when a run is resumed (missing in old run_meta = default value)
+METHOD_KEYS = {"pool_variant": "xpool", "gate_mode": "query", "gate_hidden": 128, "gate_init_bias": 0.0,
+               "upool_aux_weight": 0.0, "pool_extra_lr": None, "hardneg_k": 0, "hardneg_pool": 50,
+               "hardneg_weight": 1.0, "seed": None}
+
+
+def check_resume_matches(config):
+    """Refuse to resume a run directory that was started with different method flags
+    (e.g. a run named f1_* that was actually started as plain X-Pool)."""
+    meta = os.path.join(config.model_path, "run_meta.json")
+    if not (config.resume_state and os.path.exists(meta)):
+        return
+    old = json.load(open(meta)).get("config", {})
+    diff = {k: (old.get(k, d), getattr(config, k, d)) for k, d in METHOD_KEYS.items()
+            if old.get(k, d) != getattr(config, k, d)}
+    if diff:
+        raise SystemExit(f"[resume] {config.model_path} was started with different settings "
+                         f"(saved -> now): {diff}. Use a new --exp_name, or rename/delete that run folder.")
+
+
 def main():
     args = build_parser("Train X-Pool (project wrapper)").parse_args()
     config = finalize(args)
+    check_resume_matches(config)
     run_logger = RunLogger(config.model_path, config, REPO_ROOT, xpool_commit())
     tokenizer, train_loader, valid_loader, model, metrics, loss = build_everything(config)
 
@@ -71,7 +92,12 @@ def main():
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=num_warmup_steps,
                                                 num_training_steps=num_training_steps)
 
-    timed = TimedLoader(train_loader, config.max_steps)
+    feed = train_loader
+    hn = loss if isinstance(loss, UPoolHardNegatives) else None
+    if hn is not None:  # H only: tell the loss which videos are in each batch; start mining after warm-up
+        hn.start = num_warmup_steps if config.hardneg_start < 0 else config.hardneg_start
+        feed = IdTap(train_loader, hn)
+    timed = TimedLoader(feed, config.max_steps)
     writer = None
     if not config.no_tensorboard:
         from torch.utils.tensorboard.writer import SummaryWriter
@@ -90,6 +116,8 @@ def main():
 
     if config.resume_state:
         trainer.load_resume_state(config.resume_state)
+        if hn is not None:
+            hn.step = trainer.global_step  # keep the mining schedule; the bank refills within ~300 steps
 
     t0 = time.time()
     if config.max_steps > 0:  # benchmark: one truncated epoch, nothing saved but timings

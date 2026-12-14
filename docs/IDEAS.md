@@ -61,6 +61,15 @@ Intermediate 결과(`experiments/results/pooling_budget/`) 요약: 학습 없는
 - 플래그 기본값 `xpool` = 모델·옵티마이저 그룹이 베이스라인과 동일(테스트: 같은 객체, 같은 파라미터 그룹 순서)
 - 사전 분석 `analysis/headroom.py`(오라클 상한: 질의별 b, 질의별 α), proxy 헤드 `mixed`/`adatemp`, 요약 `proxy/summarize_proxy.py`, 노트북 04
 
+**12/13 갱신 (조교 피드백 반영)**
+| ID | 아이디어 | 근거 | 출처 구분 | 상태 |
+|---|---|---|---|---|
+| F1 | 위와 같음. 설정 변경: b 초기 0.12(`--gate_init_bias -2`), gate lr 1e-4. ablation `--gate_mode none`(A1 보조 손실만), `scalar`(A2 모든 질의에 같은 b), 보조 손실 없음(A3) | 위와 같음. 단 headroom 대조군(같은 X-Pool seed 3개 오라클 51.8)으로 오라클 근거는 약해짐 | 위와 같음 | 주 후보 (seed 24) |
+| F2 | 위와 같음 | – | TCMA(문장 특징 → Softplus 선형 → 문장별 temperature)와 사실상 같음 | **본인 방법 후보에서 제외** |
+| **H** | **U-Pool로 고른 어려운 오답**: 학습 중 같은 모델의 질의 무관 경로(U-Pool)로 학습 영상 bank를 검색해, 문장마다 상위 50개 중 8개를 추가 오답으로 X-Pool 손실에 넣음(`--hardneg_k 8 --hardneg_pool 50`). 대조군 `--hardneg_pool 10000`(같은 수의 무작위 오답) | 2단계 추론에서 X-Pool은 U-Pool 상위 P개(이미 헷갈리는 영상)만 재정렬하는데, 학습 때는 batch 32의 무작위(대부분 쉬운) 오답만 봄 → 학습과 추론 조건 불일치 | 어려운 오답·memory bank 자체는 기존(예: MEEL arXiv 2103.15686, DMAE/NegNCE arXiv 2309.11082). 우리 몫: 같은 모델의 질의 무관 경로로 고르고 2단계 추론과 맞춘 점 | 주 후보 (seed 24) |
+
+관련 연구 추가(12/13): Oyama et al. arXiv 2611.35148, 질의 무관 평균 보정으로 MSR-VTT R@1 46.5(재현 X-Pool 46.0), 쌍당 내적 1회. 텍스트를 query로 바꿔도 R@1 비슷(46.3). X-Pool 이득 분해나 X-Pool 균일 attention 실험은 없음.
+
 공통 규칙: `src/tvr/`에 플래그로 추가, 플래그 off = 베이스라인과 비트 단위 동일(테스트), proxy로 먼저 선별(§3), full run은 seed 24 → 통과 시 seed 0·1.
 
 ## 3. 선별 절차

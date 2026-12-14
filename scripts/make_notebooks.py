@@ -130,15 +130,32 @@ def train_baseline():
         nbf.v4.new_markdown_cell(
             "# 01 · Train X-Pool baseline (MSR-VTT 9k, official recipe)\n"
             "Runs every seed in `SEEDS` **in order**: train → evaluate (best/last + frame-order probes) → collect "
-            "small result files into Drive `results/<run>/`. Planned seeds: 24 (done 11/13), 0, 1. ~6.1 h per seed.\n\n"
+            "small result files into Drive `results/<run>/`. Baseline seeds 24/0/1 are done; for the Final pick a preset in "
+            "cell 0 (F1 / ablations / H). ~6.2 h per seed on A100.\n\n"
             "**If Colab disconnects, just re-run all cells.** Finished seeds/steps are skipped and training resumes "
             "from the last finished epoch (`resume_state.pth` on Drive). If training crashes inside a session it is "
             "resumed automatically (up to 3 attempts)."),
-        nbf.v4.new_code_cell(SETUP + "\nSEEDS = [0, 1]   # <- run in this order; finished seeds are skipped\n"
-                             "# Final methods (12/06~): baseline = RUN_PREFIX 'xpool_9k' + VARIANT_ARGS ''\n"
-                             "# e.g. RUN_PREFIX = 'f1_mixed'; VARIANT_ARGS = '--pool_variant mixed --upool_aux_weight 0.5'\n"
-                             "RUN_PREFIX = 'xpool_9k'\n"
-                             "VARIANT_ARGS = ''\n"),
+        nbf.v4.new_code_cell(SETUP + r"""
+# ==== Which run? pick ONE preset name and the seeds (finished seeds are skipped) ====
+# Final plan (12/13): tonight F1 seed 24 and H seed 24, then the winner's seeds 0/1 and its ablations.
+PRESETS = {
+    'xpool_9k':          '',                                        # baseline (done: 24, 0, 1)
+    # F1 query-wise mixed pooling (main). Gate starts near X-Pool (b = sigmoid(-2) = 0.12) with its own lr.
+    'f1_mixed_aux05':    '--pool_variant mixed --gate_mode query --upool_aux_weight 0.5 --gate_init_bias -2 --pool_extra_lr 1e-4',
+    # F1 ablations (same settings, one thing removed)
+    'a1_auxonly_aux05':  '--pool_variant mixed --gate_mode none --upool_aux_weight 0.5',          # no mixing, aux loss only
+    'a2_scalar_aux05':   '--pool_variant mixed --gate_mode scalar --upool_aux_weight 0.5 --gate_init_bias -2 --pool_extra_lr 1e-4',  # one b for all queries
+    'a3_mixed_noaux':    '--pool_variant mixed --gate_mode query --gate_init_bias -2 --pool_extra_lr 1e-4',  # gate without aux loss
+    # H U-Pool-mined hard negatives (official X-Pool head, 8 extra negatives per caption from the U-Pool top-50)
+    'h_hardneg_k8':      '--hardneg_k 8 --hardneg_pool 50',
+    # H control: same number of extra negatives, but random from the bank (is HARDNESS what helps?)
+    'h_randneg_k8':      '--hardneg_k 8 --hardneg_pool 10000',
+}
+RUN_PREFIX = 'f1_mixed_aux05'   # <- preset name
+SEEDS = [24]                    # <- then [0, 1] for the chosen method
+VARIANT_ARGS = PRESETS[RUN_PREFIX]
+print(RUN_PREFIX, SEEDS, '|', VARIANT_ARGS)
+"""),
         nbf.v4.new_code_cell(CLONE),
         nbf.v4.new_code_cell(DATA),
         nbf.v4.new_code_cell(CACHE),
@@ -337,12 +354,79 @@ def final_screening():
     ]
     return nb
 
+
+def final_eval():
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            "# 05 · Final evaluation: methods vs baseline, F1 gate analysis, two-stage with the trained models\n"
+            "Inference only. Run after notebook 01 has finished the runs listed in cell 0 (unfinished runs are "
+            "skipped). Runtime: A100 (or any GPU). Expected 10–30 min. Outputs go to Drive `results/final/` "
+            "(download that folder and commit it as `experiments/results/final/`)."),
+        nbf.v4.new_code_cell(SETUP + r"""
+BASELINE = ['xpool_9k_s24', 'xpool_9k_s0', 'xpool_9k_s1']
+METHODS = {                       # report name -> run prefix (seeds are found automatically)
+    'F1 mixed + aux':            'f1_mixed_aux05',
+    'A1 aux only (no mixing)':   'a1_auxonly_aux05',
+    'A2 one b for all queries':  'a2_scalar_aux05',
+    'A3 gate without aux':       'a3_mixed_noaux',
+    'H U-Pool hard negatives':   'h_hardneg_k8',
+    'H control: random extra negatives': 'h_randneg_k8',
+}
+GATE_MODE = {'f1_mixed_aux05': 'query', 'a2_scalar_aux05': 'scalar', 'a3_mixed_noaux': 'query',
+             'a1_auxonly_aux05': 'none'}       # mixed-variant runs -> gate analysis
+OUT = f'{DRIVE_ROOT}/runs/final'
+os.makedirs(OUT, exist_ok=True)
+"""),
+        nbf.v4.new_code_cell(CLONE),
+        nbf.v4.new_code_cell(
+            "# ==== 2. Methods vs baseline (best and last checkpoints, mean ± std, paired per-seed Δ) ====\n"
+            "import glob, re\n"
+            "RES = f'{DRIVE_ROOT}/results'\n"
+            "args = []\n"
+            "for name, prefix in METHODS.items():\n"
+            "    runs = sorted(os.path.basename(p) for p in glob.glob(f'{RES}/{prefix}_s*') if re.search(r'_s\\d+$', p)\n"
+            "                  and os.path.exists(f'{p}/eval_original.json'))\n"
+            "    if runs:\n"
+            "        args.append(f'--method \"{name}={\",\".join(runs)}\"')\n"
+            "print(args)\n"
+            "margs = ' '.join(args)\n"
+            "base = ' '.join(BASELINE)\n"
+            "!PYTHONPATH=src python analysis/final_compare.py --root {RES} --baseline {base} {margs} --out {OUT}/final_compare\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 3. F1 family: what did the gate learn? paths of the same model, two-stage with trained U-Pool ====\n"
+            "for prefix, mode in GATE_MODE.items():\n"
+            "    for r in sorted(glob.glob(f'{DRIVE_ROOT}/runs/{prefix}_s*')):\n"
+            "        if not os.path.exists(f'{r}/dump_model_best/dump_original.pt'):\n"
+            "            continue\n"
+            "        name = os.path.basename(r)\n"
+            "        !PYTHONPATH=src python analysis/gate_analysis.py --run {r} --gate_mode {mode} "
+            "--data_dir third_party/xpool/data/MSRVTT --out_dir {OUT}/gate/{name} | head -40\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 4. H family (official head names): mean vs U-Pool vs X-Pool, two-stage budgets, hubness ====\n"
+            "for prefix in ['h_hardneg_k8', 'h_randneg_k8']:\n"
+            "    runs = [r for r in sorted(glob.glob(f'{DRIVE_ROOT}/runs/{prefix}_s*'))\n"
+            "            if os.path.exists(f'{r}/dump_model_best/dump_original.pt')]\n"
+            "    if runs:\n"
+            "        rr = ' '.join(runs)\n"
+            "        !PYTHONPATH=src python analysis/pooling_budget.py --runs {rr} --out_dir {OUT}/budget_{prefix} "
+            "--skip_timing | tail -5\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 5. Copy small results to Drive results/final/ ====\n"
+            "import shutil\n"
+            "dst = f'{DRIVE_ROOT}/results/final'\n"
+            "shutil.copytree(OUT, dst, dirs_exist_ok=True)\n"
+            "!find {dst} -maxdepth 2 | head -50\n"),
+    ]
+    return nb
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
     allnb = [("00_go_no_go.ipynb", go_no_go), ("01_train_baseline.ipynb", train_baseline),
              ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget),
-             ("04_final_screening.ipynb", final_screening)]
+             ("04_final_screening.ipynb", final_screening), ("05_final_eval.ipynb", final_eval)]
     only = sys.argv[1:]  # optional: names of notebooks to (re)generate, e.g. 03_pooling_budget.ipynb
     for name, fn in allnb:
         if only and name not in only:

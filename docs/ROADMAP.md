@@ -110,6 +110,22 @@
 - 판단 지점: **G2 (12/3)** proxy에서 seed 3개 모두 baseline head 대비 +0.5 이상 → 주·예비 확정 / **G3a (12/6)** seed 24 full run이 best·last 모두 베이스라인 평균 대비 약 +0.8 → 아니면 예비로 전환 / **G3 (12/10)** 3 seed 평균이 best·last 모두 베이스라인 평균 초과, 차이가 표준편차보다 큼
 - 실패해도 기록: 모든 run을 `experiments/LOG.md`에 남김(Final은 "안 된 시도" 포함 요구)
 
+### Phase 5' (12/13 재계획, 마감까지 5일) — 조교 피드백 반영
+조교 Intermediate 피드백(12/13): "질의 적응형 혼합 풀링을 발전시키고, EERCF·TCMA와의 차이를 분명히 하고, 본인 기여를 검증할 것. 기존 방법 재현·적용만으로는 만점 불가."
+
+**후보 2개를 seed 24로 동시에 시험 → 하나 선택 → seed 0·1 + ablation**
+| 이름 | 무엇 | 실행 (노트북 01 PRESETS) |
+|---|---|---|
+| F1 | 질의별 혼합 풀링 + 보조 손실. gate는 X-Pool 가까이에서 시작(b=0.12), gate lr 1e-4 | `f1_mixed_aux05` |
+| H | 같은 모델의 U-Pool 경로로 문장마다 헷갈리는 학습 영상 8개(상위 50개 중 무작위)를 골라 추가 오답으로 학습 | `h_hardneg_k8` |
+| A1·A2·A3 (F1 선택 시) | 보조 손실만 / 모든 질의에 같은 b / 보조 손실 없이 gate만 | `a1_auxonly_aux05`, `a2_scalar_aux05`, `a3_mixed_noaux` |
+| H 대조군 (H 선택 시) | 같은 수의 추가 오답을 무작위로 (어려운 오답이라서 효과가 있는지 확인) | `h_randneg_k8` |
+
+- 판단 (12/14): seed 24에서 best·last 모두 베이스라인 평균(46.17 / 45.80)보다 약 +0.8 높은 쪽을 선택. 둘 다 아니면 더 높은 쪽 + 실패 분석
+- 분석: 노트북 05(`final_compare.py` 방법 vs 베이스라인 paired 표, `gate_analysis.py` F1 gate·경로별 성능·학습된 U-Pool 2단계, H는 `pooling_budget.py` 재사용)
+- 관련 연구 추가 확인(12/13): Oyama et al. arXiv 2611.35148(질의 무관 평균 보정으로 X-Pool과 같은 R@1, 1,060배 빠름) → 비용 절감만으로는 기여 주장 어려움, Final에서 반드시 인용·비교. F2(질의 적응형 temperature)는 TCMA의 문장별 temperature와 사실상 같아 본인 방법 후보에서 제외
+- 예산: seed 24 두 개 12.7h + 선택 방법 seed 0·1 12.4h + ablation 2개 12.4h ≈ 37h (35h를 넘으면 ablation 하나 생략)
+
 ### Phase 6. 최종 (12/12–12/18)
 - [Claude] 결과 해석, 통계(seed 분산), 2단계 검색 비용 재측정(F1의 U-Pool 경로를 1단계로), 정성 예시 선정, 남은 한계·향후 방향 메모(문장 X), Final 작성 가이드(`docs/FINAL_OUTLINE.md`)
 - [Codex] 코드 zip 정리(README 실행법, third_party 포함 여부 결정), 그림 최종화
@@ -165,3 +181,7 @@ Google Drive 용량 (추정, 첫 run 후 실측으로 교체):
   - Final 주 방법 F1(질의별 혼합 풀링), 예비 F2(질의 적응형 temperature). 근거: 학습 없는 후처리 실패, 오라클 52.0, α 곡선
   - 문헌 확인: 질의 적응형 temperature와 질의 무관+조건 결합은 TCMA(arXiv 2510.10180)에 있음 → F2는 기존 적용, F1은 범위를 좁혀 본인 기여 주장. T-MASS 공식 코드는 "data leakage 확인, 사용 금지"로 보관 표시 → 안전 트랙에서 제외
   - 일정: proxy 선별(G2 12/3) → seed 24 full(G3a 12/6) → seed 0·1(G3 12/10) → ablation·분석 → 12/18 제출
+- **12/13 · 조교 피드백 반영 재계획** (마감 5일 전)
+  - 일정 압축: G2/G3a/G3 대신 seed 24 두 후보(F1, H) 동시 시험 → 12/14 선택 → seed 0·1 + ablation
+  - 새 후보 H(U-Pool로 고른 어려운 오답) 추가, F2는 TCMA와 같아 제외
+  - F1 설정 변경: gate 초기 b 0.5 → 0.12(`--gate_init_bias -2`), gate lr 1e-4. 근거: 학습된 X-Pool에 U-Pool을 섞을수록 R@1이 단조 감소(headroom v1), lr 3e-5에서는 0 초기화된 gate가 거의 움직이지 않을 수 있음
