@@ -57,9 +57,30 @@ def build_everything(config, for_training=True):
     return tokenizer, train_loader, valid_loader, model, metrics, loss
 
 
+# Method flags that must not change when a run is resumed (missing in old run_meta = default value)
+METHOD_KEYS = {"pool_variant": "xpool", "gate_mode": "query", "gate_hidden": 128, "gate_init_bias": 0.0,
+               "upool_aux_weight": 0.0, "pool_extra_lr": None, "hardneg_k": 0, "hardneg_pool": 50,
+               "hardneg_weight": 1.0, "seed": None}
+
+
+def check_resume_matches(config):
+    """Refuse to resume a run directory that was started with different method flags
+    (e.g. a run named f1_* that was actually started as plain X-Pool)."""
+    meta = os.path.join(config.model_path, "run_meta.json")
+    if not (config.resume_state and os.path.exists(meta)):
+        return
+    old = json.load(open(meta)).get("config", {})
+    diff = {k: (old.get(k, d), getattr(config, k, d)) for k, d in METHOD_KEYS.items()
+            if old.get(k, d) != getattr(config, k, d)}
+    if diff:
+        raise SystemExit(f"[resume] {config.model_path} was started with different settings "
+                         f"(saved -> now): {diff}. Use a new --exp_name, or rename/delete that run folder.")
+
+
 def main():
     args = build_parser("Train X-Pool (project wrapper)").parse_args()
     config = finalize(args)
+    check_resume_matches(config)
     run_logger = RunLogger(config.model_path, config, REPO_ROOT, xpool_commit())
     tokenizer, train_loader, valid_loader, model, metrics, loss = build_everything(config)
 

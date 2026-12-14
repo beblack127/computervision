@@ -313,3 +313,14 @@ def test_gate_analysis_and_final_compare(tiny_world, monkeypatch, tmp_path):
     C = json.load(open(str(out) + ".json"))
     p = C["methods"]["M"]["paired"]["best_t2v"]["R1"]
     assert abs(p["mean"] - 1.0) < 1e-9 and p["n"] == 2
+
+
+def test_resume_refuses_different_method(tiny_world, monkeypatch):
+    """A run folder started as plain X-Pool must not be resumed with F1 flags (12/14 incident)."""
+    w = tiny_world
+    base = w["common"] + ["--exp_name", "wrong_s24", "--num_epochs", "1", "--evals_per_epoch", "1"]
+    _run(w["train"], base, monkeypatch)
+    run = w["tmp"] / "runs" / "wrong_s24"
+    state = [str(p) for p in run.glob("resume_state*.pth")] or [str(run / "model_last.pth")]
+    with pytest.raises(SystemExit, match="different settings"):
+        _run(w["train"], base + ["--resume_state", state[0], "--pool_variant", "mixed"], monkeypatch)
