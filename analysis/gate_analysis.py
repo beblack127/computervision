@@ -138,7 +138,7 @@ def to_md(R):
     g = R["gate"]
     L += ["", "## 2. Gate b(t) on the test queries", "",
           f"mean {g['mean']:.3f}, std {g['std']:.3f}, min {g['min']:.3f}, max {g['max']:.3f}; quantiles "
-          + ", ".join(f"q{int(q * 100)}={v:.3f}" for q, v in g["quantiles"].items()),
+          + ", ".join(f"q{int(float(q) * 100)}={v:.3f}" for q, v in g["quantiles"].items()),
           f"Spearman(b, words in query) = {g['spearman_b_vs_query_words']:.3f}", "",
           "| tercile of b | n | mean b | " + " | ".join(f"R@1 {k}" for k in R["paths"]) + " |",
           "|---|---|---|" + "---|" * len(R["paths"])]

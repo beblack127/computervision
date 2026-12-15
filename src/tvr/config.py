@@ -93,6 +93,13 @@ def add_project_args(p: argparse.ArgumentParser):
     h.add_argument("--hardneg_refresh", type=int, default=100, help="recompute bank U-Pool vectors every N steps")
     h.add_argument("--hardneg_bank", type=int, default=10000, help="bank capacity (videos)")
     h.add_argument("--hardneg_min_bank", type=int, default=2000, help="start mining once this many videos are stored")
+    i = p.add_argument_group("F1-FT: start from a trained run instead of CLIP (off by default)")
+    i.add_argument("--init_from_run", default=None,
+                   help="run prefix, e.g. xpool_9k -> loads <output_dir>/<prefix>_s<seed>/model_<init_which>.pth "
+                        "(same seed) before training; new parameters (gate) keep their init")
+    i.add_argument("--init_ckpt", default=None, help="explicit checkpoint path (overrides --init_from_run)")
+    i.add_argument("--init_which", choices=["last", "best"], default="last",
+                   help="last = final step (no test-set selection); best = official best-on-test")
 
 
 def build_parser(description="X-Pool (project wrapper)"):

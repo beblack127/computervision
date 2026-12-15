@@ -356,3 +356,17 @@ def test_ensemble_rerank_on_mini_runs(tiny_world, monkeypatch, tmp_path):
                and x["first_stage"].startswith("mean")][0]
         assert ts2["R1"] == full2["R1"]        # P >= gallery size (2) -> identical to the full ensemble
         assert len(R["bootstrap"]) == 2
+
+
+def test_finetune_from_trained_run(tiny_world, monkeypatch):
+    """F1-FT: --init_from_run loads the same-seed run (all weights; only the gate is new)."""
+    w = tiny_world
+    base = w["common"] + ["--num_epochs", "1", "--evals_per_epoch", "1"]
+    _run(w["train"], base + ["--exp_name", "pre_s24"], monkeypatch)
+    for name, extra, n_new in [("ftmix_s24", ["--pool_variant", "mixed", "--gate_init_bias", "-2"], 6),
+                               ("ftctrl_s24", [], 0)]:
+        _run(w["train"], base + ["--exp_name", name, "--init_from_run", "pre"] + extra, monkeypatch)
+        meta = json.load(open(w["tmp"] / "runs" / name / "run_meta.json"))
+        assert meta["init_checkpoint"].endswith("pre_s24/model_last.pth") and meta["init_new_params"] == n_new
+    with pytest.raises(SystemExit, match="not found"):
+        _run(w["train"], base + ["--exp_name", "ftbad_s24", "--init_from_run", "nope"], monkeypatch)
