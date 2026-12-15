@@ -22,7 +22,8 @@ import torch
 from tvr.config import build_parser, finalize
 from tvr.compat import build_tokenizer
 from tvr.data import get_data_loader
-from tvr.pooling_ext import IdTap, UPoolHardNegatives, apply_pool_variant, param_groups, wrap_loss
+from tvr.compat import safe_torch_load
+from tvr.pooling_ext import EXTRA_PARAM_KEYS, IdTap, UPoolHardNegatives, apply_pool_variant, param_groups, wrap_loss
 from tvr.runlog import RunLogger, TimedLoader
 from tvr.trainer_ext import ProjectTrainer
 from tvr.xpool_bridge import REPO_ROOT, ensure_xpool_on_path, xpool_commit
@@ -60,7 +61,7 @@ def build_everything(config, for_training=True):
 # Method flags that must not change when a run is resumed (missing in old run_meta = default value)
 METHOD_KEYS = {"pool_variant": "xpool", "gate_mode": "query", "gate_hidden": 128, "gate_init_bias": 0.0,
                "upool_aux_weight": 0.0, "pool_extra_lr": None, "hardneg_k": 0, "hardneg_pool": 50,
-               "hardneg_weight": 1.0, "seed": None}
+               "hardneg_weight": 1.0, "seed": None, "init_from_run": None, "init_ckpt": None}
 
 
 def check_resume_matches(config):
@@ -77,12 +78,40 @@ def check_resume_matches(config):
                          f"(saved -> now): {diff}. Use a new --exp_name, or rename/delete that run folder.")
 
 
+def init_checkpoint_path(config):
+    if getattr(config, "init_ckpt", None):
+        return config.init_ckpt
+    if getattr(config, "init_from_run", None):
+        return os.path.join(config.output_dir, f"{config.init_from_run}_s{config.seed}",
+                            f"model_{config.init_which}.pth")
+    return None
+
+
+def load_init(model, path):
+    """Start from a trained run: load all its weights; only the new parameters (gate/temperature) may be
+    missing. Returns a small record for run_meta."""
+    if not os.path.exists(path):
+        raise SystemExit(f"[init] checkpoint not found: {path}")
+    sd = safe_torch_load(path)
+    sd = sd.get("state_dict", sd)
+    sd = {k: v for k, v in sd.items() if not k.endswith("position_ids")}
+    res = model.load_state_dict(sd, strict=False)
+    bad_missing = [k for k in res.missing_keys if not k.endswith("position_ids")
+                   and not any(e in k for e in EXTRA_PARAM_KEYS)]
+    if bad_missing or res.unexpected_keys:
+        raise SystemExit(f"[init] {path}: missing {bad_missing[:5]}, unexpected {res.unexpected_keys[:5]}")
+    print(f"[init] loaded {path} (new parameters kept at init: {len(res.missing_keys)})", flush=True)
+    return {"init_checkpoint": path, "init_new_params": len(res.missing_keys)}
+
+
 def main():
     args = build_parser("Train X-Pool (project wrapper)").parse_args()
     config = finalize(args)
     check_resume_matches(config)
     run_logger = RunLogger(config.model_path, config, REPO_ROOT, xpool_commit())
     tokenizer, train_loader, valid_loader, model, metrics, loss = build_everything(config)
+    init_path = init_checkpoint_path(config)
+    init_rec = load_init(model, init_path) if (init_path and not config.resume_state) else None
 
     groups = param_groups(model, config)  # baseline: exactly [clip, non-clip] as in the official train.py
     noclip_params = [p for g in groups[1:] for p in g["params"]]
@@ -113,6 +142,8 @@ def main():
                       n_test_pairs=len(valid_loader.dataset),
                       n_params_total=sum(p.numel() for p in model.parameters()),
                       n_params_pooling=sum(p.numel() for p in noclip_params))
+    if init_rec:
+        run_logger.update(**init_rec)
 
     if config.resume_state:
         trainer.load_resume_state(config.resume_state)

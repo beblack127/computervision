@@ -1,0 +1,459 @@
+{
+  "run": "f1_mixed_aux05_s24",
+  "gate_mode": "query",
+  "sanity_mix_vs_dump_max_abs_diff": 1.043081283569336e-07,
+  "paths": {
+    "mean": {
+      "n": 1000,
+      "R1": 40.9,
+      "R5": 68.5,
+      "R10": 77.9,
+      "MdR": 2.0,
+      "MnR": 17.836
+    },
+    "z_u only (b=1)": {
+      "n": 1000,
+      "R1": 41.8,
+      "R5": 69.8,
+      "R10": 80.0,
+      "MdR": 2.0,
+      "MnR": 16.475
+    },
+    "z_x only (b=0)": {
+      "n": 1000,
+      "R1": 44.1,
+      "R5": 71.3,
+      "R10": 80.60000000000001,
+      "MdR": 2.0,
+      "MnR": 14.688
+    },
+    "learned mix": {
+      "n": 1000,
+      "R1": 45.2,
+      "R5": 71.39999999999999,
+      "R10": 81.2,
+      "MdR": 2.0,
+      "MnR": 14.859
+    }
+  },
+  "gate": {
+    "mean": 0.4981005787849426,
+    "std": 0.04491240903735161,
+    "min": 0.36561328172683716,
+    "max": 0.6696092486381531,
+    "quantiles": {
+      "0.1": 0.4438432455062866,
+      "0.25": 0.466566264629364,
+      "0.5": 0.4973032772541046,
+      "0.75": 0.5280568599700928,
+      "0.9": 0.5562382340431213
+    },
+    "spearman_b_vs_query_words": 0.2817136977136977
+  },
+  "by_b_tercile": {
+    "low b (most X-Pool-like)": {
+      "n": 334,
+      "b_mean": 0.449442058801651,
+      "mean": 35.92814371257485,
+      "z_u only (b=1)": 37.12574850299401,
+      "z_x only (b=0)": 38.02395209580838,
+      "learned mix": 39.52095808383233
+    },
+    "mid b": {
+      "n": 333,
+      "b_mean": 0.49772676825523376,
+      "mean": 43.84384384384384,
+      "z_u only (b=1)": 43.24324324324324,
+      "z_x only (b=0)": 46.846846846846844,
+      "learned mix": 47.44744744744745
+    },
+    "high b (most U-Pool-like)": {
+      "n": 333,
+      "b_mean": 0.5472790002822876,
+      "mean": 42.94294294294294,
+      "z_u only (b=1)": 45.04504504504504,
+      "z_x only (b=0)": 47.44744744744745,
+      "learned mix": 48.64864864864865
+    }
+  },
+  "by_category_id": {
+    "0": {
+      "n": 74,
+      "b_mean": 0.4974416196346283,
+      "R1_mix": 39.189189189189186,
+      "R1_z_x": 35.13513513513514
+    },
+    "1": {
+      "n": 18,
+      "b_mean": 0.49631133675575256,
+      "R1_mix": 27.77777777777778,
+      "R1_z_x": 27.77777777777778
+    },
+    "2": {
+      "n": 53,
+      "b_mean": 0.49030375480651855,
+      "R1_mix": 20.754716981132077,
+      "R1_z_x": 22.641509433962266
+    },
+    "3": {
+      "n": 95,
+      "b_mean": 0.4999363422393799,
+      "R1_mix": 36.84210526315789,
+      "R1_z_x": 35.78947368421053
+    },
+    "4": {
+      "n": 58,
+      "b_mean": 0.4849110543727875,
+      "R1_mix": 43.103448275862064,
+      "R1_z_x": 41.37931034482759
+    },
+    "5": {
+      "n": 26,
+      "b_mean": 0.4882271885871887,
+      "R1_mix": 46.15384615384615,
+      "R1_z_x": 53.84615384615385
+    },
+    "6": {
+      "n": 30,
+      "b_mean": 0.47939929366111755,
+      "R1_mix": 30.0,
+      "R1_z_x": 33.33333333333333
+    },
+    "7": {
+      "n": 122,
+      "b_mean": 0.488911896944046,
+      "R1_mix": 44.26229508196721,
+      "R1_z_x": 42.62295081967213
+    },
+    "8": {
+      "n": 38,
+      "b_mean": 0.4810728132724762,
+      "R1_mix": 50.0,
+      "R1_z_x": 47.368421052631575
+    },
+    "9": {
+      "n": 76,
+      "b_mean": 0.4981505870819092,
+      "R1_mix": 48.68421052631579,
+      "R1_z_x": 44.73684210526316
+    },
+    "10": {
+      "n": 46,
+      "b_mean": 0.49908435344696045,
+      "R1_mix": 50.0,
+      "R1_z_x": 50.0
+    },
+    "11": {
+      "n": 29,
+      "b_mean": 0.5045907497406006,
+      "R1_mix": 65.51724137931035,
+      "R1_z_x": 62.06896551724138
+    },
+    "12": {
+      "n": 43,
+      "b_mean": 0.48105040192604065,
+      "R1_mix": 53.48837209302325,
+      "R1_z_x": 51.162790697674424
+    },
+    "13": {
+      "n": 58,
+      "b_mean": 0.4978444278240204,
+      "R1_mix": 62.06896551724138,
+      "R1_z_x": 62.06896551724138
+    },
+    "14": {
+      "n": 47,
+      "b_mean": 0.5084028244018555,
+      "R1_mix": 53.191489361702125,
+      "R1_z_x": 48.93617021276596
+    },
+    "15": {
+      "n": 13,
+      "b_mean": 0.5029313564300537,
+      "R1_mix": 61.53846153846154,
+      "R1_z_x": 61.53846153846154
+    },
+    "16": {
+      "n": 64,
+      "b_mean": 0.5329329371452332,
+      "R1_mix": 45.3125,
+      "R1_z_x": 46.875
+    },
+    "17": {
+      "n": 33,
+      "b_mean": 0.5254886746406555,
+      "R1_mix": 45.45454545454545,
+      "R1_z_x": 45.45454545454545
+    },
+    "18": {
+      "n": 53,
+      "b_mean": 0.5119413137435913,
+      "R1_mix": 45.28301886792453,
+      "R1_z_x": 41.509433962264154
+    },
+    "19": {
+      "n": 24,
+      "b_mean": 0.48842182755470276,
+      "R1_mix": 58.333333333333336,
+      "R1_z_x": 62.5
+    }
+  },
+  "examples_lowest_b": [
+    {
+      "b": 0.36561328172683716,
+      "text": "a woman is smiling",
+      "rank_mix": 56,
+      "rank_z_x": 58,
+      "rank_z_u": 52
+    },
+    {
+      "b": 0.3724500238895416,
+      "text": "a man is sitting on a chair",
+      "rank_mix": 7,
+      "rank_z_x": 11,
+      "rank_z_u": 4
+    },
+    {
+      "b": 0.3736744821071625,
+      "text": "a guy with glasses is standing next to some signs",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.3741740584373474,
+      "text": "a man with a very red nose",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.38469982147216797,
+      "text": "a man is holding a coffee mug",
+      "rank_mix": 1,
+      "rank_z_x": 2,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.38648566603660583,
+      "text": "a man is wearing a cap",
+      "rank_mix": 30,
+      "rank_z_x": 34,
+      "rank_z_u": 24
+    },
+    {
+      "b": 0.389290452003479,
+      "text": "the band member takes a seat",
+      "rank_mix": 9,
+      "rank_z_x": 13,
+      "rank_z_u": 8
+    },
+    {
+      "b": 0.39053481817245483,
+      "text": "still photos from the 2002 movie the pianist are shown",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.3911778926849365,
+      "text": "shows a globe and a bunch of people",
+      "rank_mix": 6,
+      "rank_z_x": 12,
+      "rank_z_u": 6
+    },
+    {
+      "b": 0.3919461667537689,
+      "text": "a clip from fox news on the shelby north carolina shooting",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    }
+  ],
+  "examples_highest_b": [
+    {
+      "b": 0.6696092486381531,
+      "text": "two ladies in a cookery show explain how to marinate chicken already cleaned and ready with salt and cilantro sprigs",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.6271805763244629,
+      "text": "a guy chops up garlic and pours it over chicken frying in a pan",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 2
+    },
+    {
+      "b": 0.6218106150627136,
+      "text": "different women in colorful clothing are walking down a runway for a fashion show",
+      "rank_mix": 2,
+      "rank_z_x": 2,
+      "rank_z_u": 2
+    },
+    {
+      "b": 0.619422435760498,
+      "text": "the tennis players wearing blue and red t shirts and play the tennis in the tennis court at the night time",
+      "rank_mix": 2,
+      "rank_z_x": 2,
+      "rank_z_u": 2
+    },
+    {
+      "b": 0.6072680950164795,
+      "text": "women walking on the stage with different styles of dressing in a fashion show",
+      "rank_mix": 4,
+      "rank_z_x": 4,
+      "rank_z_u": 5
+    },
+    {
+      "b": 0.6061341166496277,
+      "text": "women of a foreign nation comb their hair and perform in traditional costumes",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 2
+    },
+    {
+      "b": 0.6054213643074036,
+      "text": "models are walking the runway as part of a fashion show",
+      "rank_mix": 2,
+      "rank_z_x": 2,
+      "rank_z_u": 2
+    },
+    {
+      "b": 0.6047122478485107,
+      "text": "models are walking down a short runway",
+      "rank_mix": 11,
+      "rank_z_x": 13,
+      "rank_z_u": 12
+    },
+    {
+      "b": 0.6026679873466492,
+      "text": "behind the scenes in a professional kitchen as the chefs work and the waiters run food can be a very noisy experience",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    },
+    {
+      "b": 0.6021122932434082,
+      "text": "a man chopping lobster and taking off the shell",
+      "rank_mix": 1,
+      "rank_z_x": 1,
+      "rank_z_u": 1
+    }
+  ],
+  "two_stage": {
+    "first=z_u (trained, own)": [
+      {
+        "n": 1000,
+        "R1": 41.8,
+        "R5": 69.8,
+        "R10": 80.0,
+        "MdR": 2.0,
+        "MnR": 16.475,
+        "P": 1
+      },
+      {
+        "n": 1000,
+        "R1": 44.7,
+        "R5": 69.8,
+        "R10": 80.0,
+        "MdR": 2.0,
+        "MnR": 16.409,
+        "P": 5
+      },
+      {
+        "n": 1000,
+        "R1": 45.0,
+        "R5": 70.6,
+        "R10": 80.0,
+        "MdR": 2.0,
+        "MnR": 16.354,
+        "P": 10
+      },
+      {
+        "n": 1000,
+        "R1": 45.1,
+        "R5": 71.2,
+        "R10": 80.80000000000001,
+        "MdR": 2.0,
+        "MnR": 16.255000000000003,
+        "P": 20
+      },
+      {
+        "n": 1000,
+        "R1": 45.2,
+        "R5": 71.39999999999999,
+        "R10": 81.10000000000001,
+        "MdR": 2.0,
+        "MnR": 16.069000000000003,
+        "P": 50
+      },
+      {
+        "n": 1000,
+        "R1": 45.2,
+        "R5": 71.39999999999999,
+        "R10": 81.10000000000001,
+        "MdR": 2.0,
+        "MnR": 15.584,
+        "P": 100
+      }
+    ],
+    "first=mean": [
+      {
+        "n": 1000,
+        "R1": 40.9,
+        "R5": 68.5,
+        "R10": 77.9,
+        "MdR": 2.0,
+        "MnR": 17.836,
+        "P": 1
+      },
+      {
+        "n": 1000,
+        "R1": 44.800000000000004,
+        "R5": 68.5,
+        "R10": 77.9,
+        "MdR": 2.0,
+        "MnR": 17.753,
+        "P": 5
+      },
+      {
+        "n": 1000,
+        "R1": 44.9,
+        "R5": 70.5,
+        "R10": 77.9,
+        "MdR": 2.0,
+        "MnR": 17.653,
+        "P": 10
+      },
+      {
+        "n": 1000,
+        "R1": 45.0,
+        "R5": 71.5,
+        "R10": 81.39999999999999,
+        "MdR": 2.0,
+        "MnR": 17.37,
+        "P": 20
+      },
+      {
+        "n": 1000,
+        "R1": 45.300000000000004,
+        "R5": 71.39999999999999,
+        "R10": 81.2,
+        "MdR": 2.0,
+        "MnR": 17.062,
+        "P": 50
+      },
+      {
+        "n": 1000,
+        "R1": 45.2,
+        "R5": 71.39999999999999,
+        "R10": 81.10000000000001,
+        "MdR": 2.0,
+        "MnR": 16.616,
+        "P": 100
+      }
+    ]
+  }
+}

@@ -1,0 +1,833 @@
+{
+  "runs": [
+    "xpool_9k_s24",
+    "xpool_9k_s0",
+    "xpool_9k_s1"
+  ],
+  "norm": "raw",
+  "P_main": 20,
+  "rows": [
+    {
+      "n": 1000,
+      "R1": 46.7,
+      "R5": 71.89999999999999,
+      "R10": 82.0,
+      "MdR": 2.0,
+      "MnR": 13.786,
+      "method": "X-Pool (single model, full)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 1000
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 68.4,
+      "R10": 80.5,
+      "MdR": 2.0,
+      "MnR": 15.851,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 5,
+      "xpool_evals_per_query": 5
+    },
+    {
+      "n": 1000,
+      "R1": 46.300000000000004,
+      "R5": 71.0,
+      "R10": 80.5,
+      "MdR": 2.0,
+      "MnR": 15.739,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 10,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 46.7,
+      "R5": 72.0,
+      "R10": 81.2,
+      "MdR": 2.0,
+      "MnR": 15.58,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 20,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 72.2,
+      "R10": 81.5,
+      "MdR": 2.0,
+      "MnR": 15.499,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 30,
+      "xpool_evals_per_query": 30
+    },
+    {
+      "n": 1000,
+      "R1": 46.7,
+      "R5": 72.3,
+      "R10": 81.6,
+      "MdR": 2.0,
+      "MnR": 15.4,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 50,
+      "xpool_evals_per_query": 50
+    },
+    {
+      "n": 1000,
+      "R1": 46.9,
+      "R5": 72.0,
+      "R10": 81.89999999999999,
+      "MdR": 2.0,
+      "MnR": 14.825,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s24"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24",
+      "P": 100,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 46.5,
+      "R5": 71.2,
+      "R10": 82.1,
+      "MdR": 2.0,
+      "MnR": 14.003,
+      "method": "X-Pool (single model, full)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 1000
+    },
+    {
+      "n": 1000,
+      "R1": 45.4,
+      "R5": 68.4,
+      "R10": 79.0,
+      "MdR": 2.0,
+      "MnR": 16.047,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 5,
+      "xpool_evals_per_query": 5
+    },
+    {
+      "n": 1000,
+      "R1": 46.5,
+      "R5": 70.3,
+      "R10": 79.0,
+      "MdR": 2.0,
+      "MnR": 15.924,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 10,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 46.9,
+      "R5": 71.2,
+      "R10": 81.0,
+      "MdR": 2.0,
+      "MnR": 15.747,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 20,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 71.2,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 15.595,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 30,
+      "xpool_evals_per_query": 30
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 71.0,
+      "R10": 81.6,
+      "MdR": 2.0,
+      "MnR": 15.554,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 50,
+      "xpool_evals_per_query": 50
+    },
+    {
+      "n": 1000,
+      "R1": 46.5,
+      "R5": 71.1,
+      "R10": 81.89999999999999,
+      "MdR": 2.0,
+      "MnR": 14.931,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s0"
+      ],
+      "first_stage": "U-Pool xpool_9k_s0",
+      "P": 100,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 45.300000000000004,
+      "R5": 73.0,
+      "R10": 82.0,
+      "MdR": 2.0,
+      "MnR": 13.134,
+      "method": "X-Pool (single model, full)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 1000
+    },
+    {
+      "n": 1000,
+      "R1": 44.800000000000004,
+      "R5": 69.6,
+      "R10": 78.7,
+      "MdR": 2.0,
+      "MnR": 15.311,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 5,
+      "xpool_evals_per_query": 5
+    },
+    {
+      "n": 1000,
+      "R1": 44.7,
+      "R5": 71.39999999999999,
+      "R10": 78.7,
+      "MdR": 2.0,
+      "MnR": 15.256,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 10,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 45.0,
+      "R5": 72.39999999999999,
+      "R10": 80.7,
+      "MdR": 2.0,
+      "MnR": 15.053,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 20,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 45.1,
+      "R5": 72.7,
+      "R10": 81.39999999999999,
+      "MdR": 2.0,
+      "MnR": 14.854,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 30,
+      "xpool_evals_per_query": 30
+    },
+    {
+      "n": 1000,
+      "R1": 45.2,
+      "R5": 72.8,
+      "R10": 81.8,
+      "MdR": 2.0,
+      "MnR": 14.747,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 50,
+      "xpool_evals_per_query": 50
+    },
+    {
+      "n": 1000,
+      "R1": 45.1,
+      "R5": 72.7,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 14.247,
+      "method": "two-stage single (own U-Pool \u2192 own X-Pool)",
+      "models": [
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s1",
+      "P": 100,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 46.7,
+      "R5": 71.89999999999999,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 13.735,
+      "method": "ensemble of 2 (full)",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 2000
+    },
+    {
+      "n": 1000,
+      "R1": 46.0,
+      "R5": 68.4,
+      "R10": 80.30000000000001,
+      "MdR": 2.0,
+      "MnR": 15.773,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 5,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 46.7,
+      "R5": 70.89999999999999,
+      "R10": 80.30000000000001,
+      "MdR": 2.0,
+      "MnR": 15.658,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 10,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 46.9,
+      "R5": 71.8,
+      "R10": 81.39999999999999,
+      "MdR": 2.0,
+      "MnR": 15.464,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 20,
+      "xpool_evals_per_query": 40
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 71.89999999999999,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 15.362,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 30,
+      "xpool_evals_per_query": 60
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 72.0,
+      "R10": 81.39999999999999,
+      "MdR": 2.0,
+      "MnR": 15.254,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 50,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 46.800000000000004,
+      "R5": 71.7,
+      "R10": 81.5,
+      "MdR": 2.0,
+      "MnR": 14.774,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 100,
+      "xpool_evals_per_query": 200
+    },
+    {
+      "n": 1000,
+      "R1": 46.0,
+      "R5": 72.7,
+      "R10": 82.69999999999999,
+      "MdR": 2.0,
+      "MnR": 13.228,
+      "method": "ensemble of 2 (full)",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 2000
+    },
+    {
+      "n": 1000,
+      "R1": 45.2,
+      "R5": 68.8,
+      "R10": 79.5,
+      "MdR": 2.0,
+      "MnR": 15.391,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 5,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 45.5,
+      "R5": 71.0,
+      "R10": 79.5,
+      "MdR": 2.0,
+      "MnR": 15.288,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 10,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 72.3,
+      "R10": 81.6,
+      "MdR": 2.0,
+      "MnR": 15.066,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 20,
+      "xpool_evals_per_query": 40
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 72.6,
+      "R10": 82.3,
+      "MdR": 2.0,
+      "MnR": 14.958,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 30,
+      "xpool_evals_per_query": 60
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 72.7,
+      "R10": 82.39999999999999,
+      "MdR": 2.0,
+      "MnR": 14.813,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 50,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 72.5,
+      "R10": 82.6,
+      "MdR": 2.0,
+      "MnR": 14.369,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 100,
+      "xpool_evals_per_query": 200
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 72.6,
+      "R10": 82.19999999999999,
+      "MdR": 2.0,
+      "MnR": 13.369,
+      "method": "ensemble of 2 (full)",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 2000
+    },
+    {
+      "n": 1000,
+      "R1": 45.4,
+      "R5": 68.89999999999999,
+      "R10": 78.9,
+      "MdR": 2.0,
+      "MnR": 15.457,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 5,
+      "xpool_evals_per_query": 10
+    },
+    {
+      "n": 1000,
+      "R1": 45.7,
+      "R5": 71.0,
+      "R10": 78.9,
+      "MdR": 2.0,
+      "MnR": 15.365,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 10,
+      "xpool_evals_per_query": 20
+    },
+    {
+      "n": 1000,
+      "R1": 46.0,
+      "R5": 72.39999999999999,
+      "R10": 81.3,
+      "MdR": 2.0,
+      "MnR": 15.149,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 20,
+      "xpool_evals_per_query": 40
+    },
+    {
+      "n": 1000,
+      "R1": 46.0,
+      "R5": 72.6,
+      "R10": 81.89999999999999,
+      "MdR": 2.0,
+      "MnR": 14.97,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 30,
+      "xpool_evals_per_query": 60
+    },
+    {
+      "n": 1000,
+      "R1": 46.0,
+      "R5": 72.39999999999999,
+      "R10": 81.8,
+      "MdR": 2.0,
+      "MnR": 14.915,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 50,
+      "xpool_evals_per_query": 100
+    },
+    {
+      "n": 1000,
+      "R1": 45.800000000000004,
+      "R5": 72.3,
+      "R10": 81.89999999999999,
+      "MdR": 2.0,
+      "MnR": 14.417,
+      "method": "two-stage + ensemble of 2",
+      "models": [
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 2",
+      "P": 100,
+      "xpool_evals_per_query": 200
+    },
+    {
+      "n": 1000,
+      "R1": 45.7,
+      "R5": 72.1,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 13.393,
+      "method": "ensemble of 3 (full)",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": null,
+      "P": null,
+      "xpool_evals_per_query": 3000
+    },
+    {
+      "n": 1000,
+      "R1": 45.1,
+      "R5": 68.5,
+      "R10": 79.60000000000001,
+      "MdR": 2.0,
+      "MnR": 15.512,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 5,
+      "xpool_evals_per_query": 15
+    },
+    {
+      "n": 1000,
+      "R1": 45.6,
+      "R5": 70.8,
+      "R10": 79.60000000000001,
+      "MdR": 2.0,
+      "MnR": 15.403,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 10,
+      "xpool_evals_per_query": 30
+    },
+    {
+      "n": 1000,
+      "R1": 45.9,
+      "R5": 71.89999999999999,
+      "R10": 81.10000000000001,
+      "MdR": 2.0,
+      "MnR": 15.198,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 20,
+      "xpool_evals_per_query": 60
+    },
+    {
+      "n": 1000,
+      "R1": 45.800000000000004,
+      "R5": 72.0,
+      "R10": 81.69999999999999,
+      "MdR": 2.0,
+      "MnR": 15.048,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 30,
+      "xpool_evals_per_query": 90
+    },
+    {
+      "n": 1000,
+      "R1": 45.800000000000004,
+      "R5": 71.89999999999999,
+      "R10": 81.6,
+      "MdR": 2.0,
+      "MnR": 14.951,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 50,
+      "xpool_evals_per_query": 150
+    },
+    {
+      "n": 1000,
+      "R1": 45.800000000000004,
+      "R5": 71.89999999999999,
+      "R10": 81.5,
+      "MdR": 2.0,
+      "MnR": 14.449,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "mean U-Pool of 3",
+      "P": 100,
+      "xpool_evals_per_query": 300
+    },
+    {
+      "n": 1000,
+      "R1": 45.800000000000004,
+      "R5": 71.7,
+      "R10": 81.0,
+      "MdR": 2.0,
+      "MnR": 15.556,
+      "method": "two-stage + ensemble of 3",
+      "models": [
+        "xpool_9k_s24",
+        "xpool_9k_s0",
+        "xpool_9k_s1"
+      ],
+      "first_stage": "U-Pool xpool_9k_s24 only",
+      "P": 20,
+      "xpool_evals_per_query": 60
+    }
+  ],
+  "bootstrap": {
+    "two-stage + ensemble of 3 (P=20) vs xpool_9k_s24": {
+      "delta": -0.8000000000000007,
+      "ci95": [
+        -2.1999999999999966,
+        0.6000000000000005
+      ],
+      "p_le_0": 0.8715,
+      "n_fixed": 22,
+      "n_broken": 30
+    },
+    "two-stage + ensemble of 3 (P=20) vs xpool_9k_s0": {
+      "delta": -0.6000000000000005,
+      "ci95": [
+        -2.0000000000000018,
+        0.7999999999999953
+      ],
+      "p_le_0": 0.821,
+      "n_fixed": 22,
+      "n_broken": 28
+    },
+    "two-stage + ensemble of 3 (P=20) vs xpool_9k_s1": {
+      "delta": 0.6000000000000005,
+      "ci95": [
+        -0.6000000000000005,
+        1.8000000000000016
+      ],
+      "p_le_0": 0.2025,
+      "n_fixed": 23,
+      "n_broken": 17
+    }
+  },
+  "single_mean_R1": 46.166666666666664,
+  "main_R1": 45.9,
+  "ckpt": "best"
+}

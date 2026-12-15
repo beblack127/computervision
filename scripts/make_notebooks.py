@@ -150,11 +150,16 @@ PRESETS = {
     'h_hardneg_k8':      '--hardneg_k 8 --hardneg_pool 50',
     # H control: same number of extra negatives, but random from the bank (is HARDNESS what helps?)
     'h_randneg_k8':      '--hardneg_k 8 --hardneg_pool 10000',
+    # F1-FT (12/15): start from the reproduced X-Pool of the same seed (model_last.pth, no test selection),
+    # add the gate and train 1 more epoch. Control: same extra epoch without the gate.
+    'ft_mixed_noaux':    '--init_from_run xpool_9k --num_epochs 1 --pool_variant mixed --gate_mode query --gate_init_bias -2 --pool_extra_lr 1e-4',
+    'ft_mixed_aux05':    '--init_from_run xpool_9k --num_epochs 1 --pool_variant mixed --gate_mode query --upool_aux_weight 0.5 --gate_init_bias -2 --pool_extra_lr 1e-4',
+    'ft_xpool_ctrl':     '--init_from_run xpool_9k --num_epochs 1',
 }
-RUN_PREFIX = 'f1_mixed_aux05'   # <- preset name
-SEEDS = [24]                    # <- then [0, 1] for the chosen method
-VARIANT_ARGS = PRESETS[RUN_PREFIX]
-print(RUN_PREFIX, SEEDS, '|', VARIANT_ARGS)
+# QUEUE = runs in this order, unattended: [(preset name, seeds), ...]; finished runs are skipped
+QUEUE = [('ft_mixed_noaux', [24]), ('ft_mixed_aux05', [24]), ('ft_xpool_ctrl', [24])]
+for _p, _s in QUEUE:
+    print(f'{_p:16s} seeds {_s} | {PRESETS[_p]}')
 """),
         nbf.v4.new_code_cell(CLONE),
         nbf.v4.new_code_cell(DATA),
@@ -162,7 +167,7 @@ print(RUN_PREFIX, SEEDS, '|', VARIANT_ARGS)
         nbf.v4.new_code_cell(
             "# ==== 4. For each seed: train -> evaluate -> collect (re-running skips what is already done) ====\n"
             "import glob, shutil\n"
-            "for SEED in SEEDS:\n"
+            "for RUN_PREFIX, SEEDS, VARIANT_ARGS, SEED in [(p, s, PRESETS[p], x) for p, s in QUEUE for x in s]:\n"
             "    EXP = f'{RUN_PREFIX}_s{SEED}'\n"
             "    RUN_DIR = f'{DRIVE_ROOT}/runs/{EXP}'; os.makedirs(RUN_DIR, exist_ok=True)\n"
             "    print(f'\\n========== {EXP} ==========', flush=True)\n"
