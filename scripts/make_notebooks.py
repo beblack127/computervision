@@ -421,12 +421,60 @@ os.makedirs(OUT, exist_ok=True)
     return nb
 
 
+def ensemble_eval():
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            "# 06 · Final: two-stage + ensemble re-ranking, F1 analysis (inference only)\n"
+            "No training and no video data needed: uses the saved test dumps and checkpoints on Drive. "
+            "Any GPU (L4 is fine), ~30–60 min. Outputs go to Drive `results/final/` "
+            "(download and commit as `experiments/results/final/`)."),
+        nbf.v4.new_code_cell(SETUP + r"""
+BASELINE = ['xpool_9k_s24', 'xpool_9k_s0', 'xpool_9k_s1']   # the reproduced X-Pool models
+F1_RUNS  = ['f1_mixed_aux05_s24']                            # F1 run(s) for the gate analysis
+OUT = f'{DRIVE_ROOT}/runs/final'
+os.makedirs(OUT, exist_ok=True)
+"""),
+        nbf.v4.new_code_cell(CLONE),
+        nbf.v4.new_code_cell(
+            "# ==== 2. Two-stage + ensemble of the 3 baseline models (best and last checkpoints) ====\n"
+            "runs = ' '.join(f'{DRIVE_ROOT}/runs/{r}' for r in BASELINE)\n"
+            "for ck in ['best', 'last']:\n"
+            "    if all(os.path.exists(f'{DRIVE_ROOT}/runs/{r}/dump_model_{ck}/dump_original.pt') for r in BASELINE):\n"
+            "        !PYTHONPATH=src python analysis/ensemble_rerank.py --runs {runs} --ckpt {ck} --out_dir {OUT}/ensemble_{ck}\n"
+            "    else:\n"
+            "        print('missing dumps for', ck)\n"
+            "# sensitivity: per-query z-normalised scores before averaging (best checkpoints)\n"
+            "!PYTHONPATH=src python analysis/ensemble_rerank.py --runs {runs} --ckpt best --norm z --out_dir {OUT}/ensemble_best_z | tail -8\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 3. F1: what the gate learned, each path of the same model, two-stage with its trained U-Pool ====\n"
+            "for r in F1_RUNS:\n"
+            "    !PYTHONPATH=src python analysis/gate_analysis.py --run {DRIVE_ROOT}/runs/{r} --gate_mode query "
+            "--data_dir third_party/xpool/data/MSRVTT --out_dir {OUT}/gate/{r} | head -60\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 4. F1 vs reproduced baseline (best/last, paired per seed) ====\n"
+            "RES = f'{DRIVE_ROOT}/results'\n"
+            "base = ' '.join(BASELINE)\n"
+            "f1 = ','.join(F1_RUNS)\n"
+            "!PYTHONPATH=src python analysis/final_compare.py --root {RES} --baseline {base} "
+            "--method \"F1 mixed + aux={f1}\" --out {OUT}/final_compare | head -30\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 5. Copy small results to Drive results/final/ ====\n"
+            "import shutil\n"
+            "dst = f'{DRIVE_ROOT}/results/final'\n"
+            "shutil.copytree(OUT, dst, dirs_exist_ok=True)\n"
+            "!find {dst} -maxdepth 2 | head -50\n"),
+    ]
+    return nb
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
     allnb = [("00_go_no_go.ipynb", go_no_go), ("01_train_baseline.ipynb", train_baseline),
              ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget),
-             ("04_final_screening.ipynb", final_screening), ("05_final_eval.ipynb", final_eval)]
+             ("04_final_screening.ipynb", final_screening), ("05_final_eval.ipynb", final_eval),
+             ("06_ensemble_eval.ipynb", ensemble_eval)]
     only = sys.argv[1:]  # optional: names of notebooks to (re)generate, e.g. 03_pooling_budget.ipynb
     for name, fn in allnb:
         if only and name not in only:

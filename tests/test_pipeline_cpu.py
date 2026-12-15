@@ -324,3 +324,35 @@ def test_resume_refuses_different_method(tiny_world, monkeypatch):
     state = [str(p) for p in run.glob("resume_state*.pth")] or [str(run / "model_last.pth")]
     with pytest.raises(SystemExit, match="different settings"):
         _run(w["train"], base + ["--resume_state", state[0], "--pool_variant", "mixed"], monkeypatch)
+
+
+def test_ensemble_rerank_on_mini_runs(tiny_world, monkeypatch, tmp_path):
+    """analysis/ensemble_rerank.py runs on two trained baseline mini-runs (best and last checkpoints)."""
+    import subprocess
+    w = tiny_world
+    runs = []
+    for seed in (24, 0):
+        name = f"base_s{seed}"
+        _run(w["train"], w["common"] + ["--exp_name", name, "--seed", str(seed), "--num_epochs", "1",
+                                        "--evals_per_epoch", "1"], monkeypatch)
+        run = w["tmp"] / "runs" / name
+        for ck in ("best", "last"):
+            _run(w["eval"], w["common"] + ["--exp_name", f"{name}_{ck}", "--ckpt", str(run / f"model_{ck}.pth"),
+                                           "--dump_dir", str(run / f"dump_model_{ck}")], monkeypatch)
+        runs.append(str(run))
+    root = os.path.join(os.path.dirname(__file__), "..")
+    env = dict(os.environ, PYTHONPATH=os.path.join(root, "src"))
+    for ck in ("best", "last"):
+        out = tmp_path / ck
+        subprocess.check_call([sys.executable, os.path.join(root, "analysis", "ensemble_rerank.py"), "--runs", *runs,
+                               "--ckpt", ck, "--P", "1", "2", "--P_main", "2", "--out_dir", str(out)], env=env)
+        R = json.load(open(out / "ensemble_rerank.json"))
+        singles = [x for x in R["rows"] if x["method"] == "X-Pool (single model, full)"]
+        for x in singles:  # must reproduce the official evaluation of each model
+            ev = json.load(open(os.path.join(w["tmp"], "runs", x["models"][0], f"dump_model_{ck}", "eval_original.json")))
+            assert abs(x["R1"] - ev["t2v"]["R1"]) < 1e-6
+        full2 = [x for x in R["rows"] if x["method"] == "ensemble of 2 (full)"][0]
+        ts2 = [x for x in R["rows"] if x["method"] == "two-stage + ensemble of 2" and x["P"] == 2
+               and x["first_stage"].startswith("mean")][0]
+        assert ts2["R1"] == full2["R1"]        # P >= gallery size (2) -> identical to the full ensemble
+        assert len(R["bootstrap"]) == 2
