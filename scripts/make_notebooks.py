@@ -155,9 +155,12 @@ PRESETS = {
     'ft_mixed_noaux':    '--init_from_run xpool_9k --num_epochs 1 --pool_variant mixed --gate_mode query --gate_init_bias -2 --pool_extra_lr 1e-4',
     'ft_mixed_aux05':    '--init_from_run xpool_9k --num_epochs 1 --pool_variant mixed --gate_mode query --upool_aux_weight 0.5 --gate_init_bias -2 --pool_extra_lr 1e-4',
     'ft_xpool_ctrl':     '--init_from_run xpool_9k --num_epochs 1',
+    # Head training fix (12/17): the official recipe leaves the pooling head at a weight-decayed identity
+    # (notebook 08: diag 0.92 = pure weight-decay shrink). Let the head actually train: 3.3x head lr, no head decay.
+    'headfree_lr1e4':    '--noclip_lr 1e-4 --pool_weight_decay 0',
 }
 # QUEUE = runs in this order, unattended: [(preset name, seeds), ...]; finished runs are skipped
-QUEUE = [('ft_mixed_noaux', [24]), ('ft_mixed_aux05', [24]), ('ft_xpool_ctrl', [24])]
+QUEUE = [('headfree_lr1e4', [24])]
 for _p, _s in QUEUE:
     print(f'{_p:16s} seeds {_s} | {PRESETS[_p]}')
 """),

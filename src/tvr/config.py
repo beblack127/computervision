@@ -93,6 +93,9 @@ def add_project_args(p: argparse.ArgumentParser):
     h.add_argument("--hardneg_refresh", type=int, default=100, help="recompute bank U-Pool vectors every N steps")
     h.add_argument("--hardneg_bank", type=int, default=10000, help="bank capacity (videos)")
     h.add_argument("--hardneg_min_bank", type=int, default=2000, help="start mining once this many videos are stored")
+    hd = p.add_argument_group("Head training (diagnosis 12/17: the official recipe leaves the pooling head at a weight-decayed identity)")
+    hd.add_argument("--pool_weight_decay", type=float, default=None,
+                    help="weight decay for the pooling head only (default: same as --weight_decay, official)")
     i = p.add_argument_group("F1-FT: start from a trained run instead of CLIP (off by default)")
     i.add_argument("--init_from_run", default=None,
                    help="run prefix, e.g. xpool_9k -> loads <output_dir>/<prefix>_s<seed>/model_<init_which>.pth "

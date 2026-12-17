@@ -389,4 +389,8 @@ def param_groups(model, config):
     if extra:
         lr = getattr(config, "pool_extra_lr", None) or config.noclip_lr
         groups.append({"params": extra, "lr": lr})
+    pwd = getattr(config, "pool_weight_decay", None)
+    if pwd is not None:  # head-only weight decay override (default: the global --weight_decay, as official)
+        for g in groups[1:]:
+            g["weight_decay"] = pwd
     return groups
