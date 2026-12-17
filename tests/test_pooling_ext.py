@@ -268,3 +268,12 @@ def test_hardneg_mining_and_loss():
     with torch.no_grad():
         sims = sim_matrix_training(text, pool(text, video), "transformer")
         assert torch.allclose(hn(sims, ls), CLIPLoss()(sims, ls))
+
+
+def test_pool_weight_decay_override():
+    from tvr.pooling_ext import param_groups
+    m = FakeModel()
+    g = param_groups(m, cfg(clip_lr=1e-6, noclip_lr=3e-5))
+    assert all("weight_decay" not in x for x in g)                     # default: optimizer-wide value (official)
+    g = param_groups(m, cfg(clip_lr=1e-6, noclip_lr=3e-5, pool_weight_decay=0.0))
+    assert "weight_decay" not in g[0] and g[1]["weight_decay"] == 0.0   # CLIP keeps the global decay
