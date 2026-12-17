@@ -473,13 +473,83 @@ os.makedirs(OUT, exist_ok=True)
     return nb
 
 
+def soup_eval():
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            "# 07 · Model soup: average the weights of trained X-Pool models (no training)\n"
+            "Checks whether reducing seed variance helps: the weights of the reproduced X-Pool runs are averaged "
+            "into one model (same inference cost as one model) and evaluated on 1k-A. Needs the frame cache "
+            "(cells 2–3, like notebook 01). L4 is fine; ~15 min data/cache + ~2 min per soup. "
+            "Results: Drive `results/final/soup/`."),
+        nbf.v4.new_code_cell(SETUP + r"""
+R = f'{DRIVE_ROOT}/runs'
+ck = lambda run, which: f'{R}/{run}/model_{which}.pth'
+S = ['xpool_9k_s24', 'xpool_9k_s0', 'xpool_9k_s1']
+SOUPS = {   # name -> checkpoints to average (uniform)
+    'soup3_last':      [ck(r, 'last') for r in S],        # main: no test-set selection
+    'soup3_best':      [ck(r, 'best') for r in S],
+    'soup2_last_24_0': [ck(S[0], 'last'), ck(S[1], 'last')],
+    'soup2_last_24_1': [ck(S[0], 'last'), ck(S[2], 'last')],
+    'soup2_last_0_1':  [ck(S[1], 'last'), ck(S[2], 'last')],
+    'within_s0':       [ck(S[1], 'best'), ck(S[1], 'last')],   # same run, two checkpoints (1x training cost)
+    'within_s1':       [ck(S[2], 'best'), ck(S[2], 'last')],
+}
+OUT = f'{R}/soup'
+os.makedirs(OUT, exist_ok=True)
+"""),
+        nbf.v4.new_code_cell(CLONE),
+        nbf.v4.new_code_cell(DATA),
+        nbf.v4.new_code_cell(CACHE),
+        nbf.v4.new_code_cell(
+            "# ==== 4. Build each soup (local disk) -> evaluate (dump to Drive) ====\n"
+            "for name, cks in SOUPS.items():\n"
+            "    if os.path.exists(f'{OUT}/{name}/eval_original.json'):\n"
+            "        print('done:', name); continue\n"
+            "    missing = [c for c in cks if not os.path.exists(c)]\n"
+            "    if missing:\n"
+            "        print('skip', name, 'missing', missing); continue\n"
+            "    local = f'/content/soups/{name}.pth'\n"
+            "    args = ' '.join(cks)\n"
+            "    !PYTHONPATH=src python analysis/model_soup.py --ckpts {args} --out {local}\n"
+            "    !PYTHONPATH=src python -m tvr.evaluate --exp_name soup_{name} " + COMMON +
+            " --output_dir {R} --ckpt {local} --dump_dir {OUT}/{name} 2>&1 | tail -6\n"
+            "    os.remove(local)\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 5. Table: single models vs soups (t2v / v2t R@1, 1k-A) ====\n"
+            "import json, shutil\n"
+            "rows = []\n"
+            "for r in S:\n"
+            "    for which, f in [('best', 'eval_original.json'), ('last', 'eval_last_original.json')]:\n"
+            "        p = f'{DRIVE_ROOT}/results/{r}/{f}'\n"
+            "        if os.path.exists(p):\n"
+            "            e = json.load(open(p)); rows.append((f'{r} ({which})', e['t2v'], e['v2t']))\n"
+            "for name in SOUPS:\n"
+            "    p = f'{OUT}/{name}/eval_original.json'\n"
+            "    if os.path.exists(p):\n"
+            "        e = json.load(open(p)); rows.append((name, e['t2v'], e['v2t']))\n"
+            "lines = ['| model | t2v R@1 | R@5 | R@10 | MnR | v2t R@1 |', '|---|---|---|---|---|---|']\n"
+            "lines += [f\"| {n} | {t['R1']:.1f} | {t['R5']:.1f} | {t['R10']:.1f} | {t['MeanR']:.1f} | {v['R1']:.1f} |\" for n, t, v in rows]\n"
+            "md = '\\n'.join(lines); print(md)\n"
+            "dst = f'{DRIVE_ROOT}/results/final/soup'\n"
+            "os.makedirs(dst, exist_ok=True)\n"
+            "open(f'{dst}/soup_summary.md', 'w').write(md + '\\n')\n"
+            "for name in SOUPS:\n"
+            "    for f in ['eval_original.json']:\n"
+            "        if os.path.exists(f'{OUT}/{name}/{f}'):\n"
+            "            os.makedirs(f'{dst}/{name}', exist_ok=True); shutil.copy(f'{OUT}/{name}/{f}', f'{dst}/{name}/{f}')\n"),
+    ]
+    return nb
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
     allnb = [("00_go_no_go.ipynb", go_no_go), ("01_train_baseline.ipynb", train_baseline),
              ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget),
              ("04_final_screening.ipynb", final_screening), ("05_final_eval.ipynb", final_eval),
-             ("06_ensemble_eval.ipynb", ensemble_eval)]
+             ("06_ensemble_eval.ipynb", ensemble_eval),
+             ("07_soup_eval.ipynb", soup_eval)]
     only = sys.argv[1:]  # optional: names of notebooks to (re)generate, e.g. 03_pooling_budget.ipynb
     for name, fn in allnb:
         if only and name not in only:
