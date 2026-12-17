@@ -399,3 +399,35 @@ def test_model_soup(tiny_world, monkeypatch, tmp_path):
     _run(w["eval"], w["common"] + ["--exp_name", "soup_eval", "--ckpt", str(two), "--dump_dir", str(tmp_path / "d")],
          monkeypatch)
     assert 0 <= json.load(open(tmp_path / "d" / "eval_original.json"))["t2v"]["R1"] <= 100
+
+
+def test_weight_drift_and_score_correction(tiny_world, monkeypatch, tmp_path):
+    """Notebook 08 tools run on mini-runs; value 0 reproduces the official scores; untrained head = identity."""
+    import subprocess
+    w = tiny_world
+    models = []
+    for seed in (24, 0):
+        name = f"sc_s{seed}"
+        _run(w["train"], w["common"] + ["--exp_name", name, "--seed", str(seed), "--num_epochs", "1",
+                                        "--evals_per_epoch", "1"], monkeypatch)
+        run = w["tmp"] / "runs" / name
+        _run(w["eval"], w["common"] + ["--exp_name", name + "_e", "--ckpt", str(run / "model_last.pth"),
+                                       "--dump_dir", str(run / "dump_model_last")], monkeypatch)
+        models.append((name, run))
+    root = os.path.join(os.path.dirname(__file__), "..")
+    env = dict(os.environ, PYTHONPATH=os.path.join(root, "src"))
+    subprocess.check_call([sys.executable, os.path.join(root, "analysis", "weight_drift.py"), "--ckpts",
+                           *[f"{n}={r / 'model_last.pth'}" for n, r in models], "--out_dir", str(tmp_path / "wd")], env=env)
+    WD = json.load(open(tmp_path / "wd" / "weight_drift.json"))
+    assert WD["untrained (identity init)"]["linear_proj"]["rel_dev_from_I"] == 0.0
+    assert WD["sc_s24"]["cross_attn.q_proj"]["rel_dev_from_I"] >= 0.0
+    args = sum([["--model", f"{n}={r / 'dump_model_last' / 'dump_original.pt'},{r / 'model_last.pth'}"] for n, r in models], [])
+    subprocess.check_call([sys.executable, os.path.join(root, "analysis", "score_correction.py"), *args,
+                           "--select_on", "sc_s24", "--out_dir", str(tmp_path / "sc")], env=env)
+    R = json.load(open(tmp_path / "sc" / "score_correction.json"))
+    assert all(e < 1e-4 for e in R["recompute_err"].values())
+    for n, r in models:
+        ev = json.load(open(r / "dump_model_last" / "eval_original.json"))["t2v"]["R1"]
+        for method in ("pmi", "center", "central"):
+            assert abs(R["grid"][method][n][0]["R1"] - ev) < 1e-6      # strength 0 == official evaluation
+    assert set(R["selected"]) == {"pmi", "center", "central"}
