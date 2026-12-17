@@ -96,6 +96,9 @@ def add_project_args(p: argparse.ArgumentParser):
     hd = p.add_argument_group("Head training (diagnosis 12/17: the official recipe leaves the pooling head at a weight-decayed identity)")
     hd.add_argument("--pool_weight_decay", type=float, default=None,
                     help="weight decay for the pooling head only (default: same as --weight_decay, official)")
+    e = p.add_argument_group("D1: EMA of the weights (tvr.ema); off by default, training unchanged")
+    e.add_argument("--ema_decay", type=float, default=0.0, help="e.g. 0.9999; 0 = off. Saves model_ema.pth at the end")
+    e.add_argument("--ema_start", type=int, default=-1, help="first step of the EMA (-1 = end of warm-up)")
     i = p.add_argument_group("F1-FT: start from a trained run instead of CLIP (off by default)")
     i.add_argument("--init_from_run", default=None,
                    help="run prefix, e.g. xpool_9k -> loads <output_dir>/<prefix>_s<seed>/model_<init_which>.pth "

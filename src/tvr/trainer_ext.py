@@ -25,6 +25,7 @@ class ProjectTrainer(Trainer):
         self.save_last = save_last
         self.current_epoch = 0
         self.best_record = None
+        self.ema = None  # D1 (tvr.ema.WeightEMA), set by train.py when --ema_decay > 0
 
     # ---- evaluation: identical computation, plus logging -------------------------------
     def _valid_epoch_step(self, epoch, step, num_steps):
@@ -65,6 +66,7 @@ class ProjectTrainer(Trainer):
                     "python": random.getstate(),
                     "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None},
             "best_record": self.best_record,
+            "ema": self.ema.state() if self.ema is not None else None,
         }
         tmp = self._resume_path() + ".tmp"
 
@@ -90,6 +92,8 @@ class ProjectTrainer(Trainer):
         if s["rng"]["cuda"] is not None and torch.cuda.is_available():
             torch.cuda.set_rng_state_all(s["rng"]["cuda"])
         self.best_record = s.get("best_record")
+        if self.ema is not None and s.get("ema") is not None:
+            self.ema.load(s["ema"], next(self.model.parameters()).device)
         self.start_epoch = s["epoch"] + 1
         print(f"[resume] continuing from epoch {self.start_epoch}, global_step {self.global_step}")
 
@@ -103,3 +107,8 @@ class ProjectTrainer(Trainer):
         if self.save_last:
             last = {"epoch": self.num_epochs, "global_step": self.global_step, "state_dict": self.model.state_dict()}
             retry_io(lambda: torch.save(last, os.path.join(self.checkpoint_dir, "model_last.pth")), "save model_last.pth")
+        if self.ema is not None and self.ema.shadow is not None:
+            ema = {"epoch": self.num_epochs, "global_step": self.global_step, "ema_updates": self.ema.num_updates,
+                   "ema_decay": self.ema.decay, "state_dict": self.ema.full_state_dict(self.model)}
+            retry_io(lambda: torch.save(ema, os.path.join(self.checkpoint_dir, "model_ema.pth")), "save model_ema.pth")
+            print(f"Saving EMA weights: model_ema.pth ({self.ema.num_updates} updates)")
