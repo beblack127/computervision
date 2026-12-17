@@ -542,6 +542,58 @@ os.makedirs(OUT, exist_ok=True)
     return nb
 
 
+def score_correction_eval():
+    nb = nbf.v4.new_notebook()
+    nb.cells = [
+        nbf.v4.new_markdown_cell(
+            "# 08 · Pooling-head drift + inference-only score corrections (no training, no video data)\n"
+            "① how far the pooling weights moved from the identity init, ② U-Pool subtraction (pmi), "
+            "③ per-query centering, ④ gallery centrality penalty — on the 3 reproduced models and the soup. "
+            "Strengths are chosen on xpool_9k_s24 only and applied unchanged to the others. "
+            "Any GPU (L4 fine), ~15–25 min. Results: Drive `results/final/score_correction_*`, `weight_drift`."),
+        nbf.v4.new_code_cell(SETUP + r"""
+R = f'{DRIVE_ROOT}/runs'
+S = ['xpool_9k_s24', 'xpool_9k_s0', 'xpool_9k_s1']
+OUT = f'{R}/final'
+os.makedirs(OUT, exist_ok=True)
+os.makedirs('/content/soups', exist_ok=True)
+"""),
+        nbf.v4.new_code_cell(CLONE),
+        nbf.v4.new_code_cell(
+            "# ==== 2. Rebuild the soups locally (weights only; notebook 07 already evaluated them) ====\n"
+            "for which in ['last', 'best']:\n"
+            "    local = f'/content/soups/soup3_{which}.pth'\n"
+            "    if not os.path.exists(local):\n"
+            "        cks = ' '.join(f'{R}/{r}/model_{which}.pth' for r in S)\n"
+            "        !PYTHONPATH=src python analysis/model_soup.py --ckpts {cks} --out {local}\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 3. ① Pooling-head drift from the identity initialisation ====\n"
+            "cks = ' '.join([f'{r}_{w}={R}/{r}/model_{w}.pth' for r in S for w in ['last', 'best']]\n"
+            "               + [f'soup3_last=/content/soups/soup3_last.pth'])\n"
+            "!PYTHONPATH=src python analysis/weight_drift.py --ckpts {cks} --out_dir {OUT}/weight_drift | head -45\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 4. ②③④ Score corrections, last checkpoints (main: no test-set selection) ====\n"
+            "args = ' '.join(f'--model {r}={R}/{r}/dump_model_last/dump_original.pt,{R}/{r}/model_last.pth' for r in S)\n"
+            "args += f' --model soup3_last={R}/soup/soup3_last/dump_original.pt,/content/soups/soup3_last.pth'\n"
+            "!PYTHONPATH=src python analysis/score_correction.py {args} --select_on xpool_9k_s24 "
+            "--title 'last checkpoints' --out_dir {OUT}/score_correction_last\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 5. Same with best checkpoints (official protocol) ====\n"
+            "args = ' '.join(f'--model {r}={R}/{r}/dump_model_best/dump_original.pt,{R}/{r}/model_best.pth' for r in S)\n"
+            "args += f' --model soup3_best={R}/soup/soup3_best/dump_original.pt,/content/soups/soup3_best.pth'\n"
+            "!PYTHONPATH=src python analysis/score_correction.py {args} --select_on xpool_9k_s24 "
+            "--title 'best checkpoints' --out_dir {OUT}/score_correction_best | head -20\n"),
+        nbf.v4.new_code_cell(
+            "# ==== 6. Copy small results to Drive results/final/ ====\n"
+            "import shutil\n"
+            "for d in ['weight_drift', 'score_correction_last', 'score_correction_best']:\n"
+            "    if os.path.exists(f'{OUT}/{d}'):\n"
+            "        shutil.copytree(f'{OUT}/{d}', f'{DRIVE_ROOT}/results/final/{d}', dirs_exist_ok=True)\n"
+            "!ls -R {DRIVE_ROOT}/results/final | head -40\n"),
+    ]
+    return nb
+
+
 def main():
     import sys
     os.makedirs(OUT, exist_ok=True)
@@ -549,7 +601,8 @@ def main():
              ("02_analysis.ipynb", analysis), ("03_pooling_budget.ipynb", pooling_budget),
              ("04_final_screening.ipynb", final_screening), ("05_final_eval.ipynb", final_eval),
              ("06_ensemble_eval.ipynb", ensemble_eval),
-             ("07_soup_eval.ipynb", soup_eval)]
+             ("07_soup_eval.ipynb", soup_eval),
+             ("08_score_correction.ipynb", score_correction_eval)]
     only = sys.argv[1:]  # optional: names of notebooks to (re)generate, e.g. 03_pooling_budget.ipynb
     for name, fn in allnb:
         if only and name not in only:
