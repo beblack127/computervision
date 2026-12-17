@@ -370,3 +370,32 @@ def test_finetune_from_trained_run(tiny_world, monkeypatch):
         assert meta["init_checkpoint"].endswith("pre_s24/model_last.pth") and meta["init_new_params"] == n_new
     with pytest.raises(SystemExit, match="not found"):
         _run(w["train"], base + ["--exp_name", "ftbad_s24", "--init_from_run", "nope"], monkeypatch)
+
+
+def test_model_soup(tiny_world, monkeypatch, tmp_path):
+    """Soup of one checkpoint with itself == that checkpoint; soup of two runs evaluates through tvr.evaluate."""
+    import subprocess
+    w = tiny_world
+    runs = []
+    for seed in (24, 0):
+        name = f"soupbase_s{seed}"
+        _run(w["train"], w["common"] + ["--exp_name", name, "--seed", str(seed), "--num_epochs", "1",
+                                        "--evals_per_epoch", "1"], monkeypatch)
+        runs.append(w["tmp"] / "runs" / name / "model_last.pth")
+    root = os.path.join(os.path.dirname(__file__), "..")
+    env = dict(os.environ, PYTHONPATH=os.path.join(root, "src"))
+    script = os.path.join(root, "analysis", "model_soup.py")
+    same = tmp_path / "same.pth"
+    subprocess.check_call([sys.executable, script, "--ckpts", str(runs[0]), str(runs[0]), "--out", str(same)], env=env)
+    a = torch.load(runs[0], weights_only=False)["state_dict"]
+    b = torch.load(same, weights_only=False)["state_dict"]
+    assert all(torch.allclose(a[k].float(), b[k].float(), atol=1e-6) for k in a)
+    two = tmp_path / "two.pth"
+    subprocess.check_call([sys.executable, script, "--ckpts", *map(str, runs), "--out", str(two)], env=env)
+    c = torch.load(two, weights_only=False)["state_dict"]
+    a2 = torch.load(runs[1], weights_only=False)["state_dict"]
+    k = next(k for k in c if torch.is_floating_point(c[k]) and not torch.equal(a[k], a2[k]))
+    assert torch.allclose(c[k], (a[k] + a2[k]) / 2, atol=1e-6)
+    _run(w["eval"], w["common"] + ["--exp_name", "soup_eval", "--ckpt", str(two), "--dump_dir", str(tmp_path / "d")],
+         monkeypatch)
+    assert 0 <= json.load(open(tmp_path / "d" / "eval_original.json"))["t2v"]["R1"] <= 100
