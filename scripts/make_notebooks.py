@@ -163,7 +163,7 @@ PRESETS = {
     'ema_xpool':         '--ema_decay 0.9999',
 }
 # QUEUE = runs in this order, unattended: [(preset name, seeds), ...]; finished runs are skipped
-QUEUE = [('headfree_lr1e4', [24])]
+QUEUE = [('ema_xpool', [2])]   # 12/18 morning: 4th baseline seed + 2nd EMA pair (EMA does not change training)
 for _p, _s in QUEUE:
     print(f'{_p:16s} seeds {_s} | {PRESETS[_p]}')
 """),
@@ -503,6 +503,10 @@ SOUPS = {   # name -> checkpoints to average (uniform)
     'soup2_last_0_1':  [ck(S[1], 'last'), ck(S[2], 'last')],
     'within_s0':       [ck(S[1], 'best'), ck(S[1], 'last')],   # same run, two checkpoints (1x training cost)
     'within_s1':       [ck(S[2], 'best'), ck(S[2], 'last')],
+    # 12/18: the ema_xpool runs train exactly like the baseline (EMA is a shadow copy), so their model_last is
+    # a 4th reproduced X-Pool seed; their model_ema is the EMA variant. Skipped until the files exist.
+    'soup4_last':      [ck(r, 'last') for r in S] + [ck('ema_xpool_s2', 'last')],
+    'soup2_ema':       [ck('ema_xpool_s24', 'ema'), ck('ema_xpool_s2', 'ema')],
 }
 OUT = f'{R}/soup'
 os.makedirs(OUT, exist_ok=True)
@@ -528,8 +532,8 @@ os.makedirs(OUT, exist_ok=True)
             "# ==== 5. Table: single models vs soups (t2v / v2t R@1, 1k-A) ====\n"
             "import json, shutil\n"
             "rows = []\n"
-            "for r in S:\n"
-            "    for which, f in [('best', 'eval_original.json'), ('last', 'eval_last_original.json')]:\n"
+            "for r in S + ['ema_xpool_s24', 'ema_xpool_s2']:\n"
+            "    for which, f in [('best', 'eval_original.json'), ('last', 'eval_last_original.json'), ('ema', 'eval_ema_original.json')]:\n"
             "        p = f'{DRIVE_ROOT}/results/{r}/{f}'\n"
             "        if os.path.exists(p):\n"
             "            e = json.load(open(p)); rows.append((f'{r} ({which})', e['t2v'], e['v2t']))\n"
