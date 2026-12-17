@@ -431,3 +431,22 @@ def test_weight_drift_and_score_correction(tiny_world, monkeypatch, tmp_path):
         for method in ("pmi", "center", "central"):
             assert abs(R["grid"][method][n][0]["R1"] - ev) < 1e-6      # strength 0 == official evaluation
     assert set(R["selected"]) == {"pmi", "center", "central"}
+
+
+def test_weight_ema(tiny_world, monkeypatch):
+    """D1: --ema_decay saves model_ema.pth (a weight average != last weights), keeps it in resume_state, evaluates."""
+    w = tiny_world
+    args = w["common"] + ["--exp_name", "ema_s24", "--num_epochs", "2", "--evals_per_epoch", "1",
+                          "--ema_decay", "0.5", "--ema_start", "0"]
+    _run(w["train"], args, monkeypatch)
+    run = w["tmp"] / "runs" / "ema_s24"
+    ema = torch.load(run / "model_ema.pth", weights_only=False)
+    last = torch.load(run / "model_last.pth", weights_only=False)["state_dict"]
+    assert ema["ema_updates"] > 0 and set(ema["state_dict"]) == set(last)
+    assert any(not torch.equal(ema["state_dict"][k], last[k]) for k in last if last[k].dtype.is_floating_point)
+    assert torch.load(run / "resume_state.pth", weights_only=False)["ema"]["num_updates"] == ema["ema_updates"]
+    meta = json.load(open(run / "run_meta.json"))
+    assert meta["ema"] == {"decay": 0.5, "start_step": 0}
+    _run(w["eval"], w["common"] + ["--exp_name", "ema_eval", "--ckpt", str(run / "model_ema.pth"),
+                                   "--dump_dir", str(run / "dump_model_ema")], monkeypatch)
+    assert 0 <= json.load(open(run / "dump_model_ema" / "eval_original.json"))["t2v"]["R1"] <= 100

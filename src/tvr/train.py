@@ -24,6 +24,7 @@ from tvr.compat import build_tokenizer
 from tvr.data import get_data_loader
 from tvr.compat import safe_torch_load
 from tvr.pooling_ext import EXTRA_PARAM_KEYS, IdTap, UPoolHardNegatives, apply_pool_variant, param_groups, wrap_loss
+from tvr.ema import WeightEMA, attach
 from tvr.runlog import RunLogger, TimedLoader
 from tvr.trainer_ext import ProjectTrainer
 from tvr.xpool_bridge import REPO_ROOT, ensure_xpool_on_path, xpool_commit
@@ -144,11 +145,18 @@ def main():
                       n_params_pooling=sum(p.numel() for p in noclip_params))
     if init_rec:
         run_logger.update(**init_rec)
+    if config.ema_decay > 0:  # D1: weight EMA, updated after every optimizer step
+        ema_start = num_warmup_steps if config.ema_start < 0 else config.ema_start
+        trainer.ema = WeightEMA(model, config.ema_decay, ema_start)
+        attach(optimizer, trainer.ema, model)
+        run_logger.update(ema={"decay": config.ema_decay, "start_step": ema_start})
 
     if config.resume_state:
         trainer.load_resume_state(config.resume_state)
         if hn is not None:
             hn.step = trainer.global_step  # keep the mining schedule; the bank refills within ~300 steps
+        if trainer.ema is not None and trainer.ema.step == 0:
+            trainer.ema.step = trainer.global_step  # resume state had no EMA yet: keep the schedule
 
     t0 = time.time()
     if config.max_steps > 0:  # benchmark: one truncated epoch, nothing saved but timings

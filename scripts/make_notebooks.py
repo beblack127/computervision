@@ -158,6 +158,9 @@ PRESETS = {
     # Head training fix (12/17): the official recipe leaves the pooling head at a weight-decayed identity
     # (notebook 08: diag 0.92 = pure weight-decay shrink). Let the head actually train: 3.3x head lr, no head decay.
     'headfree_lr1e4':    '--noclip_lr 1e-4 --pool_weight_decay 0',
+    # D1 (12/17): official recipe + EMA of the weights (decay 0.9999 from the end of warm-up) -> model_ema.pth.
+    # One run gives both the plain model (model_last) and its weight average (model_ema): a paired comparison.
+    'ema_xpool':         '--ema_decay 0.9999',
 }
 # QUEUE = runs in this order, unattended: [(preset name, seeds), ...]; finished runs are skipped
 QUEUE = [('headfree_lr1e4', [24])]
@@ -188,8 +191,8 @@ for _p, _s in QUEUE:
             "        raise RuntimeError(f'{EXP}: training did not finish after 3 attempts, see {RUN_DIR}/train.log')\n"
             "    print(f'[{EXP}] training finished', flush=True)\n"
             "    # -- evaluate best (official protocol) and last, plus temporal probes on best --\n"
-            "    for ck in ['model_best', 'model_last']:\n"
-            "        if not os.path.exists(f'{RUN_DIR}/dump_{ck}/eval_original.json'):\n"
+            "    for ck in ['model_best', 'model_last', 'model_ema']:\n"
+            "        if os.path.exists(f'{RUN_DIR}/{ck}.pth') and not os.path.exists(f'{RUN_DIR}/dump_{ck}/eval_original.json'):\n"
             "            !PYTHONPATH=src python -m tvr.evaluate --exp_name {EXP}_eval_{ck} " + COMMON +
             " --output_dir {DRIVE_ROOT}/runs --ckpt {RUN_DIR}/{ck}.pth --dump_dir {RUN_DIR}/dump_{ck} {VARIANT_ARGS} 2>&1 | tail -20\n"
             "    for order in ['reversed', 'shuffled', 'middle']:\n"
@@ -207,9 +210,12 @@ for _p, _s in QUEUE:
             "            shutil.copy(f, dst)\n"
             "        if os.path.exists(f'{RUN_DIR}/dump_model_last/eval_original.json'):\n"
             "            shutil.copy(f'{RUN_DIR}/dump_model_last/eval_original.json', f'{dst}/eval_last_original.json')\n"
+            "        if os.path.exists(f'{RUN_DIR}/dump_model_ema/eval_original.json'):\n"
+            "            shutil.copy(f'{RUN_DIR}/dump_model_ema/eval_original.json', f'{dst}/eval_ema_original.json')\n"
             "    best = json.load(open(f'{RUN_DIR}/dump_model_best/eval_original.json'))['t2v']\n"
             "    last = json.load(open(f'{RUN_DIR}/dump_model_last/eval_original.json'))['t2v']\n"
-            "    print(f'[{EXP}] DONE  t2v R@1 best {best[\"R1\"]} / last {last[\"R1\"]}  ->  {DRIVE_DIR}/results/{EXP}/', flush=True)\n"
+            "    ema = json.load(open(f'{RUN_DIR}/dump_model_ema/eval_original.json'))['t2v']['R1'] if os.path.exists(f'{RUN_DIR}/dump_model_ema/eval_original.json') else '-'\n"
+            "    print(f'[{EXP}] DONE  t2v R@1 best {best[\"R1\"]} / last {last[\"R1\"]} / ema {ema}  ->  {DRIVE_DIR}/results/{EXP}/', flush=True)\n"
             "print('\\nALL SEEDS DONE:', SEEDS)\n"),
     ]
     return nb
