@@ -115,3 +115,7 @@
 - Brought notebook 08 outputs from Drive: `final/drift/weight_drift.md`, `final/score_correction_last/`. Added `ema_xpool_s24/run_meta.json`.
 - Submission: `scripts/make_submission.py` (git-tracked allowlist, excludes third_party and internal docs) + `docs/SUBMISSION_README.md` (becomes code/README.md). Test build 0.9 MB, zip check OK.
 - local_explore paths are portable now (`$XP_DATA`, default ./data).
+
+## 2026-12-18 15:30 KST (Claude) — U-Pool gallery augmentation (DBA-style), outline fixes
+- `analysis/local_explore/dba_upool.py`, `dba_controls.py` → `experiments/results/final/dba_upool.json`, `dba_controls.json`. Gallery-only (no test queries): U-Pool video vectors → k nearest videos → s' = 0.9 s + 0.1 mean(neighbour scores), k=5 chosen on s24. s24 46.7→47.1, s0 46.0→46.6, s1 44.7→45.1, soup3 46.4→46.7; held-out s0+s1 pooled +0.5 [-0.1, 1.1], 24 vs 14 (p=0.14). Controls: random neighbours give 45.2 on s1, mean-CLIP neighbours 46.8 on s0 → U-Pool-specific effect not established.
+- FINAL_OUTLINE: row 11 added; 5.1 rewritten — only soup3 full compute beats the 3-seed mean on all 5 metrics; U-Pool two-stage keeps R@1 but R@10/MnR are worse than baseline (efficiency result, not accuracy).
