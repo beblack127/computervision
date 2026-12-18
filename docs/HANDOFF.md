@@ -119,3 +119,9 @@
 ## 2026-12-18 15:30 KST (Claude) — U-Pool gallery augmentation (DBA-style), outline fixes
 - `analysis/local_explore/dba_upool.py`, `dba_controls.py` → `experiments/results/final/dba_upool.json`, `dba_controls.json`. Gallery-only (no test queries): U-Pool video vectors → k nearest videos → s' = 0.9 s + 0.1 mean(neighbour scores), k=5 chosen on s24. s24 46.7→47.1, s0 46.0→46.6, s1 44.7→45.1, soup3 46.4→46.7; held-out s0+s1 pooled +0.5 [-0.1, 1.1], 24 vs 14 (p=0.14). Controls: random neighbours give 45.2 on s1, mean-CLIP neighbours 46.8 on s0 → U-Pool-specific effect not established.
 - FINAL_OUTLINE: row 11 added; 5.1 rewritten — only soup3 full compute beats the 3-seed mean on all 5 metrics; U-Pool two-stage keeps R@1 but R@10/MnR are worse than baseline (efficiency result, not accuracy).
+
+## 2026-12-18 16:00 KST (Claude) — Final report skeleton (docx), figures, qualitative script
+- Report skeleton docx built in the format of the user's Intermediate report (cover, headings, 20 tables with numbers, 4 figures incl. placeholder, references). Body text is NOT written: grey "[작성 메모]" lines only (integrity rule). Delivered to the user as a file, not committed.
+- Figures: `experiments/results/figures/fig_flow.png` (attempt flow), `fig_head.png` (C1 curve vs baseline + shrink-identity); script `analysis/report/make_report_figures.py`. C1 partial curve saved as `experiments/results/headfree_lr1e4_s24_eval_history_partial.jsonl`.
+- `analysis/before_after_gallery.py`: GT / top-1 before / top-1 after frames for chosen queries, decoding frames straight from the videos (no cache, CPU).
+- Correction: test-time variants were not all ≤ baseline on s24 — 3-segment pooling gave 46.8 (+0.1), untested on other seeds.
