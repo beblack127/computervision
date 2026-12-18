@@ -8,7 +8,7 @@ torch.set_num_threads(2)
 D = 512
 
 
-def load(name, root='/home/claude/exp/data'):
+def load(name, root=os.environ.get('XP_DATA', 'data')):
     t = torch.from_numpy(np.load(f'{root}/{name}__text.npy')).float()
     s = torch.from_numpy(np.load(f'{root}/{name}__sims.npy')).float()
     fr = torch.from_numpy(np.concatenate([np.load(f'{root}/{name}__frames{i}.npy') for i in range(3)])).float()

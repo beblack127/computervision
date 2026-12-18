@@ -107,3 +107,11 @@
 - `experiments/results/ema_xpool_s24/`: best 46.4 / last 46.4 / **ema 46.8** (t2v R@1); R@5 72.3→72.9, R@10 81.6→81.8, MnR 13.82→13.55, v2t 45.2→45.9 (last→ema). eval_history_partial.jsonl = curve up to step 14,625 (downloaded mid-run).
 - `experiments/results/final/ema_bootstrap.json` (paired, 10k): ema vs same-run last +0.4 [-0.6, 1.4] (16 vs 12 queries), vs s24 baseline +0.1, vs soup3_last +0.4 [-1.0, 1.8]; same-run last vs original s24 -0.3 (GPU nondeterminism). Small, consistent direction, not significant.
 - 12/18 13:00: `ema_xpool` seed 2 started (PR #27): 2nd EMA pair + 4th baseline seed; notebook 07 then adds soup4_last and soup2_ema.
+
+## 2026-12-18 15:20 KST (Claude) — Final outline, failure breakdown, submission zip tooling
+- `docs/FINAL_OUTLINE.md`: report flow (0-7장), all-attempts table (표 C), head analysis, weight averaging, final system, bootstrap, qualitative, limitations, source table, zip plan, checklist. ⏳ marks = seed 2 slots.
+- New local analysis `analysis/local_explore/final_breakdown.py` → `experiments/results/final/final_breakdown.json`, `final_qualitative.json`: weight averaging does not change the Intermediate failure types (length buckets, hubness, near-duplicate failures: EMA fixes 2/82, soup 1/84); R@1 changes are rank 2-4 ↔ 1 flips; per-query rank sign test EMA vs same-run last 167 better / 131 worse (p=0.042), rank 11-100 bucket 80/47 (p=0.004, post-hoc). Soup vs s24: 197/172 (p=0.21).
+- `dsl_check.json` (transductive dual softmax, reference only): 48.8/49.9/49.2, soup 50.1.
+- Brought notebook 08 outputs from Drive: `final/drift/weight_drift.md`, `final/score_correction_last/`. Added `ema_xpool_s24/run_meta.json`.
+- Submission: `scripts/make_submission.py` (git-tracked allowlist, excludes third_party and internal docs) + `docs/SUBMISSION_README.md` (becomes code/README.md). Test build 0.9 MB, zip check OK.
+- local_explore paths are portable now (`$XP_DATA`, default ./data).

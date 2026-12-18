@@ -1,6 +1,6 @@
-import sys, time, json, math
+import os, sys, time, json, math
 import torch, torch.nn.functional as F, numpy as np
-sys.path.insert(0, '/home/claude/exp')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xp import load, Head, soup_head, prep, xpool_scores, metrics
 
 MODELS = sys.argv[1].split(',') if len(sys.argv) > 1 else ['xpool_9k_s24_last', 'xpool_9k_s0_last', 'xpool_9k_s1_last', 'soup3_last']
@@ -52,7 +52,7 @@ def run(name, data, h, P):
         fm = torch.einsum('qd,vfd->qvf', F.normalize(t, dim=-1), F.normalize(fr, dim=-1)).max(-1).values
         res['framemax'] = {g: metrics(base + g * fm)[0]['R1'] for g in [0.1, 0.25, 0.5, 1.0]}
     if 'lenalpha' in IDEAS:
-        meta = json.load(open('/home/claude/exp/data/meta.json'))
+        meta = json.load(open(os.path.join(os.environ.get('XP_DATA', 'data'), 'meta.json')))
         L = torch.tensor([len(x.split()) for x in meta['texts']]).float()
         S = {a: xpool_scores(h, t, fr, P=P, alpha=a) for a in [0.75, 1.0, 1.5]}
         out = {}

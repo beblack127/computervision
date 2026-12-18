@@ -1,6 +1,6 @@
-import sys, time, json, math
+import os, sys, time, json, math
 import torch, torch.nn.functional as F, numpy as np
-sys.path.insert(0, '/home/claude/exp')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xp import load, Head, soup_head, prep, xpool_scores, metrics
 
 MODELS = sys.argv[1].split(',')
