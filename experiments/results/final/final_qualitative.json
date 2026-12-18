@@ -1,0 +1,520 @@
+{
+ "soup3_fixed_all3_seeds_missed": [
+  {
+   "query_idx": 471,
+   "video": "video8932",
+   "query": "a man is giving an interview in a tv show",
+   "n_words": 10,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8917",
+    "its_test_caption": "two men discuss social issues",
+    "cos_to_query": 0.85
+   },
+   "top1_after": {
+    "video": "video8932",
+    "its_test_caption": "a man is giving an interview in a tv show"
+   }
+  }
+ ],
+ "soup3_broken_all3_seeds_hit": [
+  {
+   "query_idx": 891,
+   "video": "video7152",
+   "query": "a person is swimming in some white water rapids",
+   "n_words": 9,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7152",
+    "its_test_caption": "a person is swimming in some white water rapids",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8493",
+    "its_test_caption": "polar bear jumps into water then plays around while people watch"
+   }
+  }
+ ],
+ "ema_fixed_vs_same_run_last": [
+  {
+   "query_idx": 38,
+   "video": "video7113",
+   "query": "a child in pink watches a white bird in an open box",
+   "n_words": 12,
+   "gt_rank_before": 4,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8018",
+    "its_test_caption": "a young girl shopping",
+    "cos_to_query": 0.601
+   },
+   "top1_after": {
+    "video": "video7113",
+    "its_test_caption": "a child in pink watches a white bird in an open box"
+   }
+  },
+  {
+   "query_idx": 42,
+   "video": "video8978",
+   "query": "band performing a hard rock song about diamonds in the sky",
+   "n_words": 11,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video7205",
+    "its_test_caption": "hands rubbing together in the dark and band members singing and playing the guitar",
+    "cos_to_query": 0.774
+   },
+   "top1_after": {
+    "video": "video8978",
+    "its_test_caption": "band performing a hard rock song about diamonds in the sky"
+   }
+  },
+  {
+   "query_idx": 68,
+   "video": "video7754",
+   "query": "this is a video of a live tv show",
+   "n_words": 9,
+   "gt_rank_before": 3,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8482",
+    "its_test_caption": "late night sneak peek preview",
+    "cos_to_query": 0.811
+   },
+   "top1_after": {
+    "video": "video7754",
+    "its_test_caption": "this is a video of a live tv show"
+   }
+  },
+  {
+   "query_idx": 151,
+   "video": "video7506",
+   "query": "a video game car is driving recklessly",
+   "n_words": 7,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video9773",
+    "its_test_caption": "a boy plays grand theft auto 5",
+    "cos_to_query": 0.783
+   },
+   "top1_after": {
+    "video": "video7506",
+    "its_test_caption": "a video game car is driving recklessly"
+   }
+  },
+  {
+   "query_idx": 336,
+   "video": "video8330",
+   "query": "a man and a woman are talking at a bus stop",
+   "n_words": 11,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video7832",
+    "its_test_caption": "a man and woman looking at each other on the subway",
+    "cos_to_query": 0.735
+   },
+   "top1_after": {
+    "video": "video8330",
+    "its_test_caption": "a man and a woman are talking at a bus stop"
+   }
+  },
+  {
+   "query_idx": 368,
+   "video": "video7823",
+   "query": "an asian woman is talking about food",
+   "n_words": 7,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video9698",
+    "its_test_caption": "a women is talking about the books she likes and the second favourite one is the amc the walking dead",
+    "cos_to_query": 0.688
+   },
+   "top1_after": {
+    "video": "video7823",
+    "its_test_caption": "an asian woman is talking about food"
+   }
+  },
+  {
+   "query_idx": 388,
+   "video": "video7223",
+   "query": "the small and large needles moving fast in a clock",
+   "n_words": 10,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8687",
+    "its_test_caption": "fast moving time is shown here",
+    "cos_to_query": 0.759
+   },
+   "top1_after": {
+    "video": "video7223",
+    "its_test_caption": "the small and large needles moving fast in a clock"
+   }
+  },
+  {
+   "query_idx": 514,
+   "video": "video7576",
+   "query": "men are being filmed in the darkness",
+   "n_words": 7,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video9520",
+    "its_test_caption": "a fat guy with a tie is looking at a man",
+    "cos_to_query": 0.654
+   },
+   "top1_after": {
+    "video": "video7576",
+    "its_test_caption": "men are being filmed in the darkness"
+   }
+  },
+  {
+   "query_idx": 635,
+   "video": "video7964",
+   "query": "the couples are kissing in the game of throne",
+   "n_words": 9,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video7682",
+    "its_test_caption": "man and woman are showing affection",
+    "cos_to_query": 0.803
+   },
+   "top1_after": {
+    "video": "video7964",
+    "its_test_caption": "the couples are kissing in the game of throne"
+   }
+  },
+  {
+   "query_idx": 659,
+   "video": "video7362",
+   "query": "a person is cooking on stage",
+   "n_words": 6,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video7572",
+    "its_test_caption": "foreign language cooking show",
+    "cos_to_query": 0.901
+   },
+   "top1_after": {
+    "video": "video7362",
+    "its_test_caption": "a person is cooking on stage"
+   }
+  },
+  {
+   "query_idx": 694,
+   "video": "video8925",
+   "query": "a band plays on a stage",
+   "n_words": 6,
+   "gt_rank_before": 4,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8324",
+    "its_test_caption": "a rock band performs on stage",
+    "cos_to_query": 0.961
+   },
+   "top1_after": {
+    "video": "video8925",
+    "its_test_caption": "a band plays on a stage"
+   }
+  },
+  {
+   "query_idx": 765,
+   "video": "video8780",
+   "query": "some people are shooting outside",
+   "n_words": 5,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8306",
+    "its_test_caption": "tourists walking around the mount fuji visitor center",
+    "cos_to_query": 0.527
+   },
+   "top1_after": {
+    "video": "video8780",
+    "its_test_caption": "some people are shooting outside"
+   }
+  },
+  {
+   "query_idx": 807,
+   "video": "video9804",
+   "query": "a display of clips of the movie there will be blood",
+   "n_words": 11,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video9035",
+    "its_test_caption": "a fatality from mortal kombat is shown",
+    "cos_to_query": 0.689
+   },
+   "top1_after": {
+    "video": "video9804",
+    "its_test_caption": "a display of clips of the movie there will be blood"
+   }
+  },
+  {
+   "query_idx": 851,
+   "video": "video7970",
+   "query": "two child playing in the house",
+   "n_words": 6,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8605",
+    "its_test_caption": "all womans singing and dancing",
+    "cos_to_query": 0.809
+   },
+   "top1_after": {
+    "video": "video7970",
+    "its_test_caption": "two child playing in the house"
+   }
+  },
+  {
+   "query_idx": 862,
+   "video": "video8049",
+   "query": "a guy is spinning around with a bat",
+   "n_words": 8,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video7150",
+    "its_test_caption": "a picture of the batsman is shown and he is ready for the batting and the audience are watching the show",
+    "cos_to_query": 0.775
+   },
+   "top1_after": {
+    "video": "video8049",
+    "its_test_caption": "a guy is spinning around with a bat"
+   }
+  },
+  {
+   "query_idx": 957,
+   "video": "video9300",
+   "query": "a squid is talking",
+   "n_words": 4,
+   "gt_rank_before": 2,
+   "gt_rank_after": 1,
+   "top1_before": {
+    "video": "video8911",
+    "its_test_caption": "a computer generated cartoon figure operates a control panel while another character sleeps in the background",
+    "cos_to_query": 0.55
+   },
+   "top1_after": {
+    "video": "video9300",
+    "its_test_caption": "a squid is talking"
+   }
+  }
+ ],
+ "ema_broken_vs_same_run_last": [
+  {
+   "query_idx": 17,
+   "video": "video7024",
+   "query": "little pet shop cat getting a bath and washed with little brush",
+   "n_words": 12,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7024",
+    "its_test_caption": "little pet shop cat getting a bath and washed with little brush",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8478",
+    "its_test_caption": "a cat is licking a baby"
+   }
+  },
+  {
+   "query_idx": 90,
+   "video": "video9348",
+   "query": "women walking on the stage with different styles of dressing in a fashion show",
+   "n_words": 14,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video9348",
+    "its_test_caption": "women walking on the stage with different styles of dressing in a fashion show",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8914",
+    "its_test_caption": "models are walking down a short runway"
+   }
+  },
+  {
+   "query_idx": 171,
+   "video": "video7898",
+   "query": "a salad in a bowl is being filmed on a table",
+   "n_words": 11,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7898",
+    "its_test_caption": "a salad in a bowl is being filmed on a table",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7845",
+    "its_test_caption": "a person chops up lettuce and a strainer of kidney beans is shown"
+   }
+  },
+  {
+   "query_idx": 240,
+   "video": "video9690",
+   "query": "a man explains the condition of someone in the hospital to the press outside of a building",
+   "n_words": 17,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video9690",
+    "its_test_caption": "a man explains the condition of someone in the hospital to the press outside of a building",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7704",
+    "its_test_caption": "a man with a very red nose"
+   }
+  },
+  {
+   "query_idx": 329,
+   "video": "video7464",
+   "query": "the video shows gameplay of a car racing video game",
+   "n_words": 10,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7464",
+    "its_test_caption": "the video shows gameplay of a car racing video game",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7506",
+    "its_test_caption": "a video game car is driving recklessly"
+   }
+  },
+  {
+   "query_idx": 428,
+   "video": "video7597",
+   "query": "a man drives while discussing his car",
+   "n_words": 7,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7597",
+    "its_test_caption": "a man drives while discussing his car",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7354",
+    "its_test_caption": "a man is showing the interior of a car"
+   }
+  },
+  {
+   "query_idx": 430,
+   "video": "video9755",
+   "query": "advertisement of seat basket",
+   "n_words": 4,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video9755",
+    "its_test_caption": "advertisement of seat basket",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7563",
+    "its_test_caption": "a man is talking about appliances"
+   }
+  },
+  {
+   "query_idx": 459,
+   "video": "video7685",
+   "query": "couples describing the logic behind movie scenes",
+   "n_words": 7,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7685",
+    "its_test_caption": "couples describing the logic behind movie scenes",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7546",
+    "its_test_caption": "a man and a woman are talking about something"
+   }
+  },
+  {
+   "query_idx": 549,
+   "video": "video7411",
+   "query": "jolly good music troop delivering a program and the lady is in good spirit",
+   "n_words": 14,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video7411",
+    "its_test_caption": "jolly good music troop delivering a program and the lady is in good spirit",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video7772",
+    "its_test_caption": "a gospel band playing"
+   }
+  },
+  {
+   "query_idx": 753,
+   "video": "video8784",
+   "query": "a woman makes crafts",
+   "n_words": 4,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video8784",
+    "its_test_caption": "a woman makes crafts",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8620",
+    "its_test_caption": "a woman is making a hair accessory"
+   }
+  },
+  {
+   "query_idx": 802,
+   "video": "video9117",
+   "query": "a person in white color dress wearing cloth speaking on topic white board explayning and many persons sitting displaying on screen",
+   "n_words": 21,
+   "gt_rank_before": 1,
+   "gt_rank_after": 2,
+   "top1_before": {
+    "video": "video9117",
+    "its_test_caption": "a person in white color dress wearing cloth speaking on topic white board explayning and many persons sitting displaying on screen",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8331",
+    "its_test_caption": "a man teaching students in class"
+   }
+  },
+  {
+   "query_idx": 832,
+   "video": "video8440",
+   "query": "a man hits another man while wrestling",
+   "n_words": 7,
+   "gt_rank_before": 1,
+   "gt_rank_after": 3,
+   "top1_before": {
+    "video": "video8440",
+    "its_test_caption": "a man hits another man while wrestling",
+    "cos_to_query": 1.0
+   },
+   "top1_after": {
+    "video": "video8470",
+    "its_test_caption": "high school wrestling match"
+   }
+  }
+ ]
+}
