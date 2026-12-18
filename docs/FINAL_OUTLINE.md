@@ -115,7 +115,8 @@ R@1은 t2v, MSR-VTT 1k-A. "기준"은 같은 seed의 베이스라인.
 | 7 | C1: head 학습 수정 (head lr 3.3배, weight decay 0) | head가 거의 안 움직임 (4.3) | 본인 진단 기반 | 24 | 중단 (68%), 같은 step에서 0.5~2 낮음 | ❌ | head를 더 움직이면 과적합 쪽 | Drive `runs/headfree_lr1e4_s24/eval_history.jsonl` |
 | 8 | **model soup** (seed 3개 last 가중치 평균) | seed 분산 (인코더) | 기존 (Wortsman+ 2022) | 3개 | **46.4** | ✅ 소폭 | 모든 지표 상승, 추론 비용은 단일 모델과 같음 | `final/soup/` |
 | 9 | **weight EMA** (decay 0.9999) | 같은 run 안 가중치 평균 | 기존 (Polyak averaging) | 24 (⏳ 2) | **46.8** (같은 run last 46.4) | ✅ 소폭 | 5개 지표 모두 상승, 학습 1번 | `ema_xpool_s24/`, `final/ema_bootstrap.json` |
-| 10 | 최종: 8 또는 9 + U-Pool 2단계 (P=20) | 효율 + 정확도 | 본인(U-Pool) + 기존 | | soup 기준 46.5 | ✅ | 계산 2%로 베이스라인 평균 이상 | `final/soup/soup_twostage.json` |
+| 10 | 8 또는 9 + U-Pool 2단계 (P=20) | 효율 | 본인(U-Pool) + 기존 | | soup 기준 R@1 46.5 | △ | 계산 2%로 R@1 유지, R@10·MnR은 베이스라인보다 나쁨 | `final/soup/soup_twostage.json` |
+| 11 | U-Pool 갤러리 이웃 보정 (DBA 방식): U-Pool 벡터로 영상별 이웃 k개 → X-Pool 점수를 이웃 점수와 섞음, test 질의 사용 안 함 | hubness·순위 안정 (X-Pool은 질의 무관 영상 벡터가 없어 원래 불가능) | 본인 (DBA 아이디어를 U-Pool로 X-Pool에 적용) | s24에서 k=5, w=0.1 선택 → s0·s1·soup에 그대로 | s24 46.7→47.1, s0 46.0→46.6, s1 44.7→45.1, soup 46.4→46.7 | △ | 고르지 않은 모델 모두 +0.3~0.6이지만 s0+s1 합쳐 +0.5 [−0.1, +1.1], 24 vs 14 (p=0.14). 대조: 무작위 이웃도 s1에서 45.2, CLIP 평균 이웃이 s0에서 46.8 → U-Pool 고유 효과라고 단정 불가 | `final/dba_upool.json`, `final/dba_controls.json` |
 | – | 참고: DSL (test 질의 전체로 정규화) | hubness 상한 | 기존 (CAMoE) | 3개 + soup | 48.8 / 49.9 / 49.2, soup 50.1 | 참고값 | **transductive**라 개선으로 주장 불가 | `final/dsl_check.json` |
 
 - 💭 표 아래 1~2줄: 실패들의 공통점 (head나 점수를 건드린 시도는 모두 실패, 가중치를 평균한 시도만 성공)
@@ -157,8 +158,11 @@ R@1은 t2v, MSR-VTT 1k-A. "기준"은 같은 seed의 베이스라인.
 ### 5장. 최종 방법과 결과
 
 #### 5.1 구성
-- 가중치 평균 모델 1개 (soup 또는 EMA) + 그 모델의 U-Pool로 상위 20개 → X-Pool 재정렬
+- **정확도 결과 = 가중치 평균 모델, 전체 계산** (soup3_last, 또는 seed 2 결과에 따라 EMA). 베이스라인 3-seed 평균을 **5개 지표 모두** 넘는 건 soup3 전체 계산뿐 (R@1 46.4 / R@5 72.2 / R@10 82.3 / MnR 13.4 / v2t 45.3 vs 46.17 / 72.03 / 82.03 / 13.64 / 44.63)
+- **효율 결과 = 같은 모델 + U-Pool 2단계 (P=20, 계산 2%)**: R@1은 유지(46.5)하지만 ⚠️ **R@10 81.3, MnR 15.3으로 베이스라인보다 나쁨** (20위 밖 순위를 U-Pool이 정하기 때문). "정확도와 효율을 동시에"라고 쓰지 말고 R@1 기준이라고 명시
+- EMA s24는 3-seed 평균 대비 R@10만 낮음 (81.8 vs 82.03), 같은 run last 대비로는 5개 모두 높음
 - 최종 선택 규칙 (seed 2 결과 후): EMA가 seed 24·2 모두 last보다 높으면 EMA(학습 1번), 아니면 soup3
+- 선택: U-Pool 갤러리 이웃 보정(표 C 11번)을 얹으면 soup3 46.7. 단, 효과가 U-Pool 고유라는 근거 약함 → 최종 방법에 넣는다면 대조 실험 결과까지 함께
 
 #### 5.2 정량 📊 출처: `final/soup/soup_twostage.json`, `soup_bootstrap.json`, `final/ema_bootstrap.json`
 | 모델 | 전체 X-Pool | U-Pool 단독 | 2단계 P=20 (계산 2%) |
@@ -231,6 +235,7 @@ paired bootstrap (질의 1,000개, 10,000회):
 | U-Pool (균일 attention으로 질의 무관 인덱스, 이득 분해, 1단계) | 본인 (intermediate) | 관련: X-Pool 부록 C, Bain et al. 2022 |
 | F1 질의별 혼합 풀링 | 본인 | 비교: EERCF, TCMA |
 | pmi 점수 보정 (U-Pool 빼기) | 본인 | – |
+| U-Pool 갤러리 이웃 보정 | 본인 적용 (아이디어는 기존 DBA) | Arandjelović & Zisserman, CVPR 2012 ✅ 서지 확인 |
 | head 분석 (weight-decay shrink, shrink-identity, C1) | 본인 분석 | L2-SP (Li et al. 2018) 참고 |
 | 2단계 검색 | 기존 | X-Pool 부록 C, Bain et al. 2022 |
 | model soup | 기존 | Wortsman et al., ICML 2022 |
