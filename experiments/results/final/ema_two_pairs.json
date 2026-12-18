@@ -1,0 +1,27 @@
+{
+ "mean_diff_R1": 0.5,
+ "ci95": [
+  -0.25,
+  1.25
+ ],
+ "p_le0": 0.1047,
+ "fixed": 31,
+ "broken": 21,
+ "rank_sign": {
+  "improved": 339,
+  "worse": 252,
+  "p": 0.0004
+ },
+ "s2_alone": {
+  "diff": 0.6,
+  "ci95": [
+   -0.4,
+   1.6
+  ],
+  "rank_sign": {
+   "improved": 172,
+   "worse": 121,
+   "p": 0.0034
+  }
+ }
+}

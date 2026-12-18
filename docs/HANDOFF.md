@@ -125,3 +125,10 @@
 - Figures: `experiments/results/figures/fig_flow.png` (attempt flow), `fig_head.png` (C1 curve vs baseline + shrink-identity); script `analysis/report/make_report_figures.py`. C1 partial curve saved as `experiments/results/headfree_lr1e4_s24_eval_history_partial.jsonl`.
 - `analysis/before_after_gallery.py`: GT / top-1 before / top-1 after frames for chosen queries, decoding frames straight from the videos (no cache, CPU).
 - Correction: test-time variants were not all ≤ baseline on s24 — 3-segment pooling gave 46.8 (+0.1), untested on other seeds.
+
+## 2026-12-18 20:40 KST (Claude) — seed 2, notebook 07, final report
+- `experiments/results/ema_xpool_s2/`: best 46.9 / last 46.6 / EMA 47.2 (t2v R@1); A100 40GB, 6.23 h, 18.19 GB.
+- 4-seed baseline (s24, s0, s1, s2): best 46.35 ± 0.72, last 46.00 ± 0.92.
+- Notebook 07 (`final/soup/soup_summary.md`): soup4_last 46.9 / 72.6 / 82.2 / MnR 13.5 / v2t 45.9 (beats the 4-seed mean on all metrics); soup2_ema 47.2.
+- `final/ema_two_pairs.json`: EMA vs same-run last pooled over s24 + s2: R@1 +0.5 [-0.25, 1.25]; rank sign test 339 vs 252 (p = 0.0004); s2 alone 172 vs 121 (p = 0.003).
+- Final report finished by the user with AI-assisted editing (TA-approved per user); 20 pages. Final model stays soup3 (chosen before seed 2); soup4 reported as additional confirmation.
